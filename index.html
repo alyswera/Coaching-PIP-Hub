@@ -682,7 +682,7 @@
     // =========================================================================
     // SUPABASE CONFIGURATION — Paste your SAME CRM project URL & Anon Key here
     // =========================================================================
-    const SUPABASE_URL = 'https://pwoczfszzqtngbkqovov.supabase.co/rest/v1/';
+    const SUPABASE_URL = 'https://pwoczfszzqtngbkqovov.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_-9cYCHmUIpt40i9VEhBj7Q_R1dVZtQE';
     const IS_SUPABASE_CONFIGURED =
       SUPABASE_URL.startsWith('https://') &&
@@ -2540,7 +2540,8 @@
 
     function isPrivilegedRole(val) {
       const r = String(val || '').trim().toLowerCase();
-      return ['admin', 'owner', 'super_admin', 'superadmin', 'manager'].includes(r);
+      if (!r) return false;
+      return r.includes('admin') || r.includes('owner') || r === 'manager';
     }
 
     async function loadSupabaseDataForUser(user) {
@@ -2557,14 +2558,18 @@
       let crmRole = '';
       let crmFlagAdmin = false;
       for (const tbl of ['profiles', 'users', 'user_roles']) {
-        try {
-          const { data: row } = await sb.from(tbl).select('role, is_admin, is_owner').eq('id', user.id).maybeSingle();
-          if (row) {
-            if (row.role) crmRole = row.role;
-            if (row.is_admin === true || row.is_owner === true) crmFlagAdmin = true;
-            break;
-          }
-        } catch (e) {}
+        for (const col of ['id', 'user_id']) {
+          try {
+            const { data: row, error } = await sb.from(tbl).select('*').eq(col, user.id).maybeSingle();
+            if (!error && row) {
+              if (row.role) crmRole = row.role;
+              if (row.user_role) crmRole = row.user_role;
+              if (row.is_admin === true || row.is_owner === true) crmFlagAdmin = true;
+              break;
+            }
+          } catch (e) {}
+        }
+        if (crmRole || crmFlagAdmin) break;
       }
 
       // 3) Check admin/owner across coaching_agents + CRM role tables + Supabase Auth metadata
