@@ -1,1 +1,2426 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>51Talk | Coaching &amp; PIP Hub</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Cairo', 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    /* FIXED: No display:inline-block on .en so table columns NEVER shift or collapse */
+    .en {
+      font-family: 'Inter', 'Cairo', system-ui, sans-serif;
+      unicode-bidi: isolate;
+    }
+    .ltr-val {
+      direction: ltr;
+      unicode-bidi: isolate;
+      font-family: 'Inter', 'Cairo', system-ui, sans-serif;
+      display: inline-block;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 0.875rem;
+      box-shadow: 0 2px 6px -1px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .kpi-exec-card {
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      border: 1px solid #cbd5e1;
+      border-radius: 0.75rem;
+      box-shadow: 0 4px 10px -2px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      position: relative;
+      overflow: hidden;
+    }
+    .meta-exec-card {
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      border: 1px solid #e2e8f0;
+      border-radius: 0.75rem;
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.04);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.16rem 0.55rem;
+      border-radius: 9999px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      white-space: nowrap;
+      unicode-bidi: isolate;
+    }
+    .input-ctrl {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 0.5rem;
+      padding: 0.45rem 0.7rem;
+      font-size: 0.84rem;
+      background: #ffffff;
+      color: #0f172a;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .input-ctrl:focus {
+      outline: none;
+      border-color: #1e40af;
+      box-shadow: 0 0 0 3px rgba(30, 64, 175, 0.12);
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      background: #0f172a;
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.82rem;
+      padding: 0.45rem 0.9rem;
+      border-radius: 0.5rem;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-primary:hover { background: #1e293b; }
+    .btn-accent {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      background: #1d4ed8;
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.82rem;
+      padding: 0.45rem 0.9rem;
+      border-radius: 0.5rem;
+      cursor: pointer;
+      transition: background 0.15s;
+      box-shadow: 0 2px 4px rgba(29, 78, 216, 0.25);
+    }
+    .btn-accent:hover { background: #1e40af; }
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      background: #fff;
+      color: #334155;
+      font-weight: 600;
+      font-size: 0.8rem;
+      padding: 0.4rem 0.75rem;
+      border-radius: 0.5rem;
+      border: 1px solid #cbd5e1;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-secondary:hover { background: #f8fafc; border-color: #94a3b8; color: #0f172a; }
+    .nav-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.4rem 0.8rem;
+      border-radius: 0.5rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #64748b;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .nav-tab:hover { color: #0f172a; background: #f1f5f9; }
+    .nav-tab.active { color: #1d4ed8; background: #eff6ff; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.28rem 0.65rem;
+      border-radius: 9999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #475569;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .chip:hover { border-color: #94a3b8; color: #0f172a; }
+    .chip.selected { background: #0f172a; border-color: #0f172a; color: #fff; }
+    .suggest-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.3rem 0.65rem;
+      border-radius: 0.5rem;
+      font-size: 0.72rem;
+      font-weight: 600;
+      border: 1px dashed #60a5fa;
+      background: #eff6ff;
+      color: #1e40af;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-align: start;
+    }
+    .suggest-chip:hover { background: #dbeafe; border-style: solid; }
+    #toast-wrap {
+      position: fixed;
+      bottom: 1.25rem;
+      left: 1.25rem;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+    .toast {
+      padding: 0.6rem 1rem;
+      border-radius: 0.55rem;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 0.8rem;
+      font-weight: 600;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22);
+    }
+    /* Crisp Executive Report Print Style */
+    @media print {
+      body { background: #fff !important; }
+      .no-print { display: none !important; }
+      #report-modal {
+        position: static !important;
+        background: transparent !important;
+        padding: 0 !important;
+        display: block !important;
+      }
+      #report-panel {
+        max-height: none !important;
+        max-width: none !important;
+        border: none !important;
+        box-shadow: none !important;
+      }
+      #report-capture {
+        border: none !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        max-width: none !important;
+      }
+      @page { margin: 10mm; size: A4 portrait; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
 
+  <!-- CLEAN SINGLE-ROW HEADER (Fixed RTL for visual stability) -->
+  <header class="no-print sticky top-0 z-40 bg-white border-b border-slate-200 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-xs shrink-0 en">51</div>
+        <span class="font-bold text-sm text-slate-900 truncate en">Coaching &amp; PIP Hub</span>
+      </div>
+
+      <nav id="main-nav" class="flex items-center gap-1 overflow-x-auto">
+        <button class="nav-tab active" data-tab="dashboard">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          <span class="en">Dashboard</span>
+        </button>
+        <button class="nav-tab" data-tab="form">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i>
+          <span data-i18n="nav_form">جلسة جديدة</span>
+        </button>
+        <button class="nav-tab" data-tab="agents">
+          <i data-lucide="users" class="w-4 h-4"></i>
+          <span data-i18n="nav_agents">سجل الموظفين</span>
+        </button>
+      </nav>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-open-portal" class="btn-secondary !px-2.5 !py-1 text-xs font-semibold">
+          <i data-lucide="user-check" class="w-3.5 h-3.5 text-indigo-600"></i>
+          <span class="hidden sm:inline" data-i18n="nav_portal">صفحة الموظف</span>
+        </button>
+        <button id="btn-lang" class="btn-secondary !px-2.5 !py-1 text-xs font-bold en">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- EMPLOYEE PORTAL BAR (Preview switcher for Admin) -->
+  <div id="portal-banner" class="hidden no-print bg-indigo-950 text-white px-4 py-2 text-xs">
+    <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <span class="badge bg-indigo-500/30 text-indigo-200 border border-indigo-400/30 en">Agent Portal</span>
+        <span class="text-slate-200" data-i18n="portal_preview_lbl">عرض خاص بالموظف فقط:</span>
+        <select id="portal-agent-select" class="bg-white/10 border border-white/20 text-white rounded-md px-2 py-0.5 text-xs font-semibold focus:outline-none"></select>
+      </div>
+      <button id="btn-exit-portal" class="px-2.5 py-1 rounded bg-white/15 hover:bg-white/25 font-semibold" data-i18n="back_admin">العودة للأدمن</button>
+    </div>
+  </div>
+
+  <!-- VIEW-ONLY BANNER -->
+  <div id="readonly-banner" class="hidden no-print bg-slate-900 text-white px-4 py-2 text-xs">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
+      <span class="flex items-center gap-2">
+        <span class="badge bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 en">Read-only</span>
+        <span data-i18n="ro_desc">عرض مباشر لمتابعة الـ Action Plan وإضافة ملاحظتك.</span>
+      </span>
+      <button id="btn-exit-ro" class="px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 font-semibold" data-i18n="back_admin">العودة للأدمن</button>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6">
+
+    <!-- ==================== DASHBOARD ==================== -->
+    <section id="view-dashboard" class="space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-lg font-bold text-slate-900" data-i18n="dash_title">متابعة الـ Coaching وخطط العمل</h1>
+          <p class="text-xs text-slate-500 mt-0.5" data-i18n="dash_sub">ملخص للحالات النشطة، مواعيد الـ Check-in، وملاحظات الموظفين الجديدة.</p>
+        </div>
+        <button id="btn-new-top" class="btn-accent">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span data-i18n="new_session">جلسة جديدة</span>
+        </button>
+      </div>
+
+      <!-- Dimensional 4-Stat Strip -->
+      <div id="dash-stats" class="grid grid-cols-2 sm:grid-cols-4 gap-3.5"></div>
+
+      <!-- Filter Bar + Table -->
+      <div class="card overflow-hidden">
+        <div class="p-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-slate-50/50">
+          <div class="flex flex-wrap items-center gap-2 flex-1">
+            <input id="f-search" type="text" class="input-ctrl !w-48 sm:!w-60 !py-1.5 text-xs" placeholder="بحث بالاسم أو الكود..." />
+            <select id="f-filter-type" class="input-ctrl !w-auto !py-1.5 text-xs"></select>
+            <select id="f-filter-status" class="input-ctrl !w-auto !py-1.5 text-xs"></select>
+            <button id="btn-filter-due" class="chip !py-1.5">
+              <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+              <span data-i18n="due_only">المتأخر والقريب</span>
+            </button>
+          </div>
+          <span id="table-count" class="text-[11px] font-semibold text-slate-500 ltr-val"></span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full table-auto text-sm border-collapse">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs">
+              <tr>
+                <th class="px-4 py-2.5 text-start font-semibold" data-i18n="col_agent">الموظف</th>
+                <th class="px-4 py-2.5 text-start font-semibold" data-i18n="col_type">النوع</th>
+                <th class="px-4 py-2.5 text-start font-semibold" data-i18n="col_title">التركيز</th>
+                <th class="px-4 py-2.5 text-start font-semibold" data-i18n="col_progress">الإنجاز</th>
+                <th class="px-4 py-2.5 text-start font-semibold"><span class="en">Check-in</span></th>
+                <th class="px-4 py-2.5 text-start font-semibold" data-i18n="col_status">الحالة</th>
+                <th class="px-4 py-2.5 text-end font-semibold" data-i18n="col_actions">إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="sessions-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== FORM ==================== -->
+    <section id="view-form" class="hidden max-w-4xl mx-auto space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="form-heading" class="text-lg font-bold text-slate-900" data-i18n="form_new">جلسة جديدة</h2>
+        <div class="flex items-center gap-2">
+          <button id="btn-form-report" class="btn-secondary">
+            <i data-lucide="share-2" class="w-4 h-4"></i>
+            <span data-i18n="btn_share">Report / مشاركة</span>
+          </button>
+          <button id="btn-form-save" class="btn-accent">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span data-i18n="btn_save">حفظ</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- STEP 1: Basics + Definition Banner -->
+      <div class="card p-4 sm:p-5 space-y-3.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1" data-i18n="lbl_type">النوع</label>
+            <select id="in-type" class="input-ctrl font-semibold en"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1" data-i18n="lbl_agent">الموظف</label>
+            <select id="in-agent" class="input-ctrl"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1" data-i18n="lbl_date">تاريخ الجلسة</label>
+            <input id="in-date" type="date" class="input-ctrl en" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1"><span class="en">Next Check-in</span></label>
+            <input id="in-next" type="date" class="input-ctrl en" />
+          </div>
+          <div class="sm:col-span-2 lg:col-span-3">
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1" data-i18n="lbl_title">عنوان مختصر</label>
+            <input id="in-title" type="text" class="input-ctrl" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1" data-i18n="lbl_status">الحالة</label>
+            <select id="in-status" class="input-ctrl en"></select>
+          </div>
+        </div>
+
+        <!-- COMPACT DEFINITION BANNER -->
+        <div id="def-banner" class="rounded-lg border px-3 py-2 text-xs flex items-start gap-2 leading-relaxed">
+          <i id="def-icon" data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5"></i>
+          <div>
+            <span id="def-title" class="font-bold en"></span>:
+            <span id="def-desc"></span>
+          </div>
+        </div>
+
+        <!-- Carry-over notice -->
+        <div id="carryover-bar" class="hidden rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900">
+          <span id="carryover-msg"></span>
+          <button id="btn-carryover-import" class="btn-secondary !py-1 !px-2.5 text-[11px] !border-amber-300" data-i18n="import_open">استيراد المفتوح</button>
+        </div>
+      </div>
+
+      <!-- STEP 2: KPIs (All 6 pulled from CRM Auto!) -->
+      <div class="card p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900" data-i18n="sec_kpis">KPIs &amp; الأداء الحالي</h3>
+            <p class="text-[11px] text-slate-500" data-i18n="sec_kpis_sub">الأرقام بتتسحب تلقائي من منصة إدارة العملاء (CRM Auto) وقابلة للتعديل في أي وقت.</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="btn-refresh-crm" class="btn-secondary text-xs">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-emerald-600"></i>
+              <span class="en">Refresh CRM</span>
+            </button>
+            <button id="btn-auto-plan" class="btn-secondary !border-blue-300 !bg-blue-50 !text-blue-700 hover:!bg-blue-100 text-xs">
+              <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+              <span data-i18n="auto_gen">توليد Action Plan</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 rounded-lg">
+          <table class="w-full table-fixed text-xs border-collapse">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
+              <tr>
+                <th class="px-3 py-2.5 text-start font-semibold w-[36%]"><span class="en">KPI</span></th>
+                <th class="px-2 py-2.5 text-center font-semibold w-[16%]"><span class="en">Source</span></th>
+                <th class="px-2 py-2.5 text-center font-semibold w-[16%]"><span class="en">Actual</span></th>
+                <th class="px-2 py-2.5 text-center font-semibold w-[16%]"><span class="en">Target</span></th>
+                <th class="px-2 py-2.5 text-center font-semibold w-[16%]"><span class="en">Gap</span></th>
+              </tr>
+            </thead>
+            <tbody id="kpi-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+          <div class="space-y-2">
+            <label class="block text-[11px] font-semibold text-slate-700" data-i18n="lbl_strengths">Strengths / نقاط القوة</label>
+            <div id="strength-chips" class="flex flex-wrap gap-1.5"></div>
+            <textarea id="in-strengths" rows="2" class="input-ctrl text-xs resize-y"></textarea>
+          </div>
+          <div class="space-y-2">
+            <label class="block text-[11px] font-semibold text-slate-700" data-i18n="lbl_root">محاور التركيز / الأسباب (Root Cause &amp; Focus)</label>
+            <div id="rc-chips" class="flex flex-wrap gap-1.5"></div>
+            <p class="text-[10px] text-slate-400" data-i18n="att_note">* الحضور والغياب (Attendance) متاح هنا كاختيار بدون رقم نسبة.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3: Action Plan + Suggested Chips + Resizable Textbox -->
+      <div class="card p-4 sm:p-5 space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm font-bold text-slate-900" data-i18n="sec_actions">Action Plan (المطلوب تنفيذه)</h3>
+          <button id="btn-add-action" class="btn-secondary !py-1 !px-2.5 text-xs">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span data-i18n="add_item">إضافة بند</span>
+          </button>
+        </div>
+
+        <!-- Smart Suggested Action Chips based on weak KPIs -->
+        <div id="suggested-actions-box" class="hidden rounded-lg bg-blue-50/60 border border-blue-200/80 p-3 space-y-2">
+          <div class="text-[11px] font-bold text-blue-900 flex items-center gap-1.5">
+            <i data-lucide="lightbulb" class="w-3.5 h-3.5 text-amber-500"></i>
+            <span data-i18n="suggest_title">اقتراحات سريعة بناءً على المؤشرات الأقل من الـ Target (اضغط لإضافة أي بند):</span>
+          </div>
+          <div id="suggested-chips" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div id="actions-wrap" class="space-y-2.5"></div>
+
+        <!-- Conditional PIP Block -->
+        <div id="pip-block" class="hidden pt-3 mt-2 border-t border-rose-200 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="text-xs font-bold text-rose-800"><span class="en">PIP Check-in Schedule &amp; Exit Criteria</span></h4>
+            <button id="btn-gen-ms" class="btn-secondary !py-1 !px-2 text-[11px] !border-rose-300 !text-rose-700" data-i18n="regen_dates">توليد التواريخ</button>
+          </div>
+          <div id="ms-wrap" class="space-y-2"></div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1" data-i18n="lbl_exit">Exit Criteria (شرط النجاح)</label>
+              <textarea id="in-exit" rows="2" class="input-ctrl text-xs resize-y"></textarea>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1" data-i18n="lbl_next_steps">Next Steps (لو لم يتحقق الهدف)</label>
+              <textarea id="in-conseq" rows="2" class="input-ctrl text-xs resize-y"></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 4: Employee Feedback & Actions -->
+      <div class="card p-4 sm:p-5 space-y-3">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="md:col-span-2">
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1" data-i18n="lbl_feedback">Employee Feedback / ملاحظة الموظف</label>
+            <textarea id="in-feedback" rows="2" class="input-ctrl text-xs resize-y"></textarea>
+          </div>
+          <div class="space-y-2">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1" data-i18n="lbl_ack">حالة الإقرار</label>
+              <select id="in-ack" class="input-ctrl text-xs"></select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1"><span class="en">Coach / Admin</span></label>
+              <input id="in-coach" type="text" class="input-ctrl text-xs" />
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+          <button id="btn-cancel-edit" class="btn-secondary" data-i18n="cancel">إلغاء</button>
+          <div class="flex items-center gap-2">
+            <button id="btn-save-share" class="btn-secondary !border-emerald-300 !text-emerald-700 hover:!bg-emerald-50">
+              <i data-lucide="share-2" class="w-4 h-4"></i>
+              <span data-i18n="save_share">حفظ ومشاركة</span>
+            </button>
+            <button id="btn-save-bottom" class="btn-accent" data-i18n="btn_save">حفظ الجلسة</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== AGENTS DIRECTORY ==================== -->
+    <section id="view-agents" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-lg font-bold text-slate-900" data-i18n="agents_title">سجل الموظفين (Agents)</h1>
+          <p class="text-xs text-slate-500 mt-0.5" data-i18n="agents_sub">ضيف الموظفين بنفس الـ Agent ID بتاع منصة العملاء عشان الداتا تسمّع تلقائي.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-clear-demo" class="btn-secondary text-xs hover:!border-rose-300 hover:!text-rose-600" data-i18n="clear_demo">تفريغ البيانات التجريبية</button>
+          <button id="btn-add-agent" class="btn-accent text-xs">
+            <i data-lucide="user-plus" class="w-4 h-4"></i>
+            <span data-i18n="add_agent">إضافة موظف</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="card overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full table-auto text-sm border-collapse">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs">
+              <tr>
+                <th class="px-4 py-2.5 text-start font-semibold"><span class="en">Agent ID</span></th>
+                <th class="px-4 py-2.5 text-start font-semibold" data-i18n="col_name">الاسم</th>
+                <th class="px-4 py-2.5 text-start font-semibold" data-i18n="col_role">الدور</th>
+                <th class="px-4 py-2.5 text-center font-semibold"><span class="en">Sessions</span></th>
+                <th class="px-4 py-2.5 text-center font-semibold"><span class="en">Open Items</span></th>
+                <th class="px-4 py-2.5 text-end font-semibold" data-i18n="col_actions">إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="agents-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="agent-history-box" class="hidden card p-4 sm:p-5 space-y-3"></div>
+    </section>
+
+    <!-- ==================== EMPLOYEE PORTAL (MY PLANS) ==================== -->
+    <section id="view-portal" class="hidden max-w-4xl mx-auto space-y-5"></section>
+
+    <!-- ==================== EMPLOYEE READ-ONLY LINK VIEW ==================== -->
+    <section id="view-readonly" class="hidden max-w-3xl mx-auto space-y-4">
+      <div id="readonly-box"></div>
+    </section>
+
+  </main>
+
+  <!-- ==================== SHARE & EXECUTIVE REPORT MODAL ==================== -->
+  <div id="report-modal" class="hidden fixed inset-0 z-50 bg-slate-900/65 flex items-center justify-center p-2 sm:p-5">
+    <div id="report-panel" class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-4xl max-h-[94vh] flex flex-col overflow-hidden">
+      <div class="no-print px-4 py-3 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="font-bold text-sm text-slate-900" data-i18n="report_title">مشاركة الـ Report</span>
+          <select id="rep-lang" class="input-ctrl !w-auto !py-1 text-xs">
+            <option value="ar">عربي (AR)</option>
+            <option value="en">English (EN)</option>
+            <option value="bi">AR + EN</option>
+          </select>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="btn-rep-pdf" class="btn-secondary !py-1 !px-2.5 text-xs"><i data-lucide="printer" class="w-3.5 h-3.5"></i> <span class="en">PDF</span></button>
+          <button id="btn-rep-png" class="btn-secondary !py-1 !px-2.5 text-xs !border-emerald-300 !text-emerald-700"><i data-lucide="image" class="w-3.5 h-3.5"></i> <span class="en">PNG</span></button>
+          <button id="btn-rep-link" class="btn-accent !py-1 !px-2.5 text-xs"><i data-lucide="link-2" class="w-3.5 h-3.5"></i> <span class="en">View-only Link</span></button>
+          <button id="btn-rep-preview" class="btn-secondary !py-1 !px-2.5 text-xs" title="معاينة صفحة الموظف"><i data-lucide="eye" class="w-3.5 h-3.5"></i></button>
+          <button id="btn-rep-close" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-100 space-y-4">
+        <!-- Custom Tailored Message Composer -->
+        <div class="no-print bg-white border border-slate-200 rounded-xl shadow-sm p-3.5 max-w-[740px] mx-auto space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 text-xs font-bold text-slate-800">
+              <i data-lucide="message-square" class="w-4 h-4 text-emerald-600"></i>
+              <span data-i18n="msg_box_title">رسالة جاهزة ومخصصة للموظف مع اللينك</span>
+            </div>
+            <div class="flex items-center gap-1">
+              <button data-tone="supportive" class="chip !py-0.5 !px-2 text-[11px] en">Supportive</button>
+              <button data-tone="focused" class="chip !py-0.5 !px-2 text-[11px] en">Focused</button>
+              <button data-tone="formal" class="chip !py-0.5 !px-2 text-[11px] en">Formal</button>
+            </div>
+          </div>
+          <textarea id="rep-msg-text" rows="4" class="input-ctrl text-xs leading-relaxed bg-slate-50 resize-y"></textarea>
+          <div class="flex justify-end">
+            <button id="btn-copy-msg" class="btn-primary !py-1.5 !px-3 text-xs">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span data-i18n="copy_msg">نسخ الرسالة واللينك</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Executive Report Card -->
+        <div id="report-capture" class="bg-white rounded-xl shadow-xl border border-slate-200 overflow-hidden mx-auto max-w-[740px]"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ADD / EDIT AGENT MODAL ==================== -->
+  <div id="agent-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl border border-slate-200 shadow-xl w-full max-w-sm p-5 space-y-3.5">
+      <h3 id="agent-modal-title" class="font-bold text-sm text-slate-900">إضافة موظف</h3>
+      <div class="space-y-2.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1"><span class="en">Agent ID</span></label>
+          <input id="ag-id" type="text" class="input-ctrl en" dir="ltr" placeholder="EGSS-108" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="col_name">الاسم</label>
+          <input id="ag-name" type="text" class="input-ctrl" placeholder="Ahmed Hassan" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="col_role">الدور</label>
+          <input id="ag-role" type="text" class="input-ctrl" placeholder="Renewal Specialist" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="btn-ag-cancel" class="btn-secondary text-xs" data-i18n="cancel">إلغاء</button>
+        <button id="btn-ag-save" class="btn-accent text-xs" data-i18n="btn_save">حفظ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CONFIRM MODAL ==================== -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl border border-slate-200 shadow-xl w-full max-w-sm p-5 space-y-4">
+      <p id="confirm-text" class="text-sm font-semibold text-slate-800 leading-relaxed"></p>
+      <div class="flex justify-end gap-2">
+        <button id="btn-confirm-no" class="btn-secondary text-xs" data-i18n="cancel">إلغاء</button>
+        <button id="btn-confirm-yes" class="btn-primary !bg-rose-600 hover:!bg-rose-700 text-xs" data-i18n="confirm_btn">تأكيد</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-wrap"></div>
+
+  <script>
+    const STORAGE_KEY = '51talk_coaching_exec_v4';
+
+    const I18N = {
+      ar: {
+        nav_form: 'جلسة جديدة',
+        nav_agents: 'سجل الموظفين',
+        nav_portal: 'صفحة الموظف',
+        portal_preview_lbl: 'عرض خاص بالموظف فقط:',
+        ro_desc: 'عرض مباشر لمتابعة الـ Action Plan وإضافة ملاحظتك.',
+        back_admin: 'العودة للأدمن',
+        dash_title: 'متابعة الـ Coaching وخطط العمل',
+        dash_sub: 'ملخص للحالات النشطة، مواعيد الـ Check-in، وملاحظات الموظفين الجديدة.',
+        new_session: 'جلسة جديدة',
+        due_only: 'المتأخر والقريب',
+        col_agent: 'الموظف',
+        col_type: 'النوع',
+        col_title: 'التركيز',
+        col_progress: 'الإنجاز',
+        col_status: 'الحالة',
+        col_actions: 'إجراءات',
+        col_name: 'الاسم',
+        col_role: 'الدور',
+        form_new: 'جلسة جديدة',
+        form_edit: 'تعديل الجلسة',
+        btn_share: 'Report / مشاركة',
+        btn_save: 'حفظ',
+        lbl_type: 'النوع',
+        lbl_agent: 'الموظف',
+        lbl_date: 'تاريخ الجلسة',
+        lbl_title: 'عنوان مختصر',
+        lbl_status: 'الحالة',
+        import_open: 'استيراد المفتوح',
+        sec_kpis: 'KPIs & الأداء الحالي',
+        sec_kpis_sub: 'كل المؤشرات بتتسحب تلقائي من منصة إدارة العملاء (CRM Auto) وقابلة للتعديل.',
+        auto_gen: 'توليد Action Plan',
+        lbl_strengths: 'Strengths / نقاط القوة',
+        lbl_root: 'محاور التركيز / الأسباب (Root Cause & Focus)',
+        att_note: '* الحضور والغياب (Attendance) متاح هنا كاختيار بدون رقم نسبة.',
+        sec_actions: 'Action Plan (المطلوب تنفيذه)',
+        add_item: 'إضافة بند',
+        suggest_title: 'اقتراحات سريعة بناءً على المؤشرات الأقل من الـ Target (اضغط لإضافة أي بند):',
+        regen_dates: 'توليد التواريخ',
+        lbl_exit: 'Exit Criteria (شرط النجاح)',
+        lbl_next_steps: 'Next Steps (لو لم يتحقق الهدف)',
+        lbl_feedback: 'Employee Feedback / ملاحظة الموظف',
+        lbl_ack: 'حالة الإقرار',
+        cancel: 'إلغاء',
+        save_share: 'حفظ ومشاركة',
+        agents_title: 'سجل الموظفين (Agents)',
+        agents_sub: 'ضيف الموظفين بنفس الـ Agent ID بتاع منصة العملاء عشان الداتا تسمّع تلقائي.',
+        clear_demo: 'تفريغ البيانات التجريبية',
+        add_agent: 'إضافة موظف',
+        report_title: 'مشاركة الـ Report',
+        msg_box_title: 'رسالة جاهزة ومخصصة للموظف مع اللينك',
+        copy_msg: 'نسخ الرسالة واللينك',
+        confirm_btn: 'تأكيد'
+      },
+      en: {
+        nav_form: 'New Session',
+        nav_agents: 'Agents',
+        nav_portal: 'My Plans',
+        portal_preview_lbl: 'Agent-only view:',
+        ro_desc: 'Live view to track your Action Plan and submit a note.',
+        back_admin: 'Back to Admin',
+        dash_title: 'Coaching & Action Plans',
+        dash_sub: 'Overview of active plans, check-ins, and new employee notes.',
+        new_session: 'New Session',
+        due_only: 'Due / Overdue',
+        col_agent: 'Agent',
+        col_type: 'Type',
+        col_title: 'Focus',
+        col_progress: 'Progress',
+        col_status: 'Status',
+        col_actions: 'Actions',
+        col_name: 'Name',
+        col_role: 'Role',
+        form_new: 'New Session',
+        form_edit: 'Edit Session',
+        btn_share: 'Report / Share',
+        btn_save: 'Save',
+        lbl_type: 'Type',
+        lbl_agent: 'Agent',
+        lbl_date: 'Session Date',
+        lbl_title: 'Short Title',
+        lbl_status: 'Status',
+        import_open: 'Import Open',
+        sec_kpis: 'KPIs Snapshot',
+        sec_kpis_sub: 'All KPIs auto-pull from CRM (editable anytime).',
+        auto_gen: 'Auto-Generate Plan',
+        lbl_strengths: 'Strengths',
+        lbl_root: 'Focus / Root Cause',
+        att_note: '* Attendance is tracked here as a coaching topic (no numeric score).',
+        sec_actions: 'Action Plan',
+        add_item: 'Add Item',
+        suggest_title: 'Suggested actions based on below-target KPIs (click to add):',
+        regen_dates: 'Generate Dates',
+        lbl_exit: 'Exit Criteria',
+        lbl_next_steps: 'Next Steps (If Unmet)',
+        lbl_feedback: 'Employee Feedback',
+        lbl_ack: 'Sign-off Status',
+        cancel: 'Cancel',
+        save_share: 'Save & Share',
+        agents_title: 'Agents Directory',
+        agents_sub: 'Use the exact CRM Agent ID so KPIs auto-sync from Supabase.',
+        clear_demo: 'Clear Sample Data',
+        add_agent: 'Add Agent',
+        report_title: 'Share Report',
+        msg_box_title: 'Ready-to-send custom message with link',
+        copy_msg: 'Copy Message & Link',
+        confirm_btn: 'Confirm'
+      }
+    };
+
+    const TYPES = {
+      coaching: {
+        label: 'Coaching', defaultTone: 'supportive',
+        badge: 'bg-blue-50 text-blue-700 border border-blue-200',
+        banner: 'bg-blue-50/70 border-blue-200 text-blue-950',
+        accent: '#2563eb', days: 7,
+        defAr: 'جلسة توجيه وتطوير ودي لتحسين مهارة أو KPI محدد بدون طابع عقابي.',
+        defEn: 'Supportive developmental check-in to sharpen a skill or KPI — non-disciplinary.'
+      },
+      action_plan: {
+        label: 'Action Plan', defaultTone: 'focused',
+        badge: 'bg-indigo-50 text-indigo-700 border border-indigo-200',
+        banner: 'bg-indigo-50/70 border-indigo-200 text-indigo-950',
+        accent: '#4f46e5', days: 7,
+        defAr: 'اتفاق واضح ومؤقت على خطوات SMART محددة لسد فجوة واضحة في رقم أو سلوك.',
+        defEn: 'Time-bound SMART steps agreed to close a measurable KPI or workflow gap.'
+      },
+      pip_14: {
+        label: 'PIP — 14 Days', defaultTone: 'formal',
+        badge: 'bg-rose-50 text-rose-700 border border-rose-200',
+        banner: 'bg-rose-50/70 border-rose-200 text-rose-950',
+        accent: '#e11d48', days: 14,
+        defAr: 'خطة تحسين أداء رسمية مكثفة لمدة أسبوعين بمتابعة قريبة و Exit Criteria رقمية واضحة.',
+        defEn: 'Intensive 14-day formal Performance Improvement Plan with clear Exit Criteria.'
+      },
+      pip_30: {
+        label: 'PIP — 30 Days', defaultTone: 'formal',
+        badge: 'bg-rose-50 text-rose-700 border border-rose-200',
+        banner: 'bg-rose-50/70 border-rose-200 text-rose-950',
+        accent: '#e11d48', days: 30,
+        defAr: 'خطة تحسين أداء رسمية لمدة 30 يوم تمنح الموظف فرصة عادلة ومدعومة للوصول للـ Target.',
+        defEn: 'Standard 30-day formal plan with structured support to reach target benchmarks.'
+      },
+      pip_60: {
+        label: 'PIP — 60 Days', defaultTone: 'formal',
+        badge: 'bg-rose-50 text-rose-700 border border-rose-200',
+        banner: 'bg-rose-50/70 border-rose-200 text-rose-950',
+        accent: '#e11d48', days: 60,
+        defAr: 'خطة تحسين أداء ممتدة لمدة 60 يوم للأهداف المركبة أو التي تحتاج دورة تجديد كاملة.',
+        defEn: 'Extended 60-day formal improvement plan for multi-cycle recovery goals.'
+      },
+      warning: {
+        label: 'Formal Warning', defaultTone: 'formal',
+        badge: 'bg-amber-50 text-amber-800 border border-amber-200',
+        banner: 'bg-amber-50/70 border-amber-200 text-amber-950',
+        accent: '#d97706', days: 7,
+        defAr: 'توثيق رسمي لمخالفة التزام أو غياب مع تحديد السلوك البديل وتبعات التكرار.',
+        defEn: 'Formal documentation of a policy or attendance breach with required correction.'
+      }
+    };
+
+    const STATUS = {
+      active:    { en: 'Active',    cls: 'bg-blue-50 text-blue-700 border border-blue-200' },
+      on_track:  { en: 'On Track',  cls: 'bg-emerald-50 text-emerald-700 border border-emerald-200' },
+      at_risk:   { en: 'At Risk',   cls: 'bg-amber-50 text-amber-700 border border-amber-200' },
+      completed: { en: 'Completed', cls: 'bg-emerald-100 text-emerald-800 border border-emerald-300' },
+      escalated: { en: 'Escalated', cls: 'bg-rose-100 text-rose-800 border border-rose-300' }
+    };
+
+    const ACT_STATUS = {
+      not_started: { label: 'Not Started', cls: 'bg-slate-100 text-slate-600' },
+      in_progress: { label: 'In Progress', cls: 'bg-blue-50 text-blue-700' },
+      ready_for_review: { label: 'Ready for Review', cls: 'bg-indigo-50 text-indigo-700 border border-indigo-200' },
+      done:        { label: 'Done',        cls: 'bg-emerald-50 text-emerald-700' },
+      overdue:     { label: 'Overdue',     cls: 'bg-rose-50 text-rose-700' }
+    };
+
+    const ACK = {
+      pending:      { ar: 'بانتظار الإقرار', en: 'Pending' },
+      acknowledged: { ar: 'تم الإقرار',      en: 'Acknowledged' },
+      declined:     { ar: 'مع تحفظ الموظف',  en: 'With Notes' }
+    };
+
+    // Bilingual quick-add Strengths chips (switches cleanly with AR/EN!)
+    const STRENGTH_CHIPS = [
+      { ar: 'تحديث منتظم للـ CRM', en: 'Consistent CRM updates' },
+      { ar: 'أسلوب راقي مع أولياء الأمور', en: 'Warm parent tone' },
+      { ar: 'التزام بالمواعيد والحضور', en: 'Punctual attendance' },
+      { ar: 'روح فريق إيجابية ومتعاونة', en: 'Positive team spirit' },
+      { ar: 'تقبل ممتاز للـ Feedback', en: 'Coachable mindset' }
+    ];
+
+    // Attendance lives HERE as a coaching focus/root-cause option (no numeric KPI score!)
+    const ROOT_CAUSES = [
+      { id: 'attendance', ar: 'الحضور والالتزام (Attendance)', en: 'Attendance & Discipline' },
+      { id: 'skill',      ar: 'مهارة التواصل / البيع',         en: 'Skill / Pitching' },
+      { id: 'knowledge',  ar: 'المعرفة بالباقات',              en: 'Product Knowledge' },
+      { id: 'time',       ar: 'تنظيم الوقت',                   en: 'Time Management' },
+      { id: 'objection',  ar: 'التعامل مع الاعتراضات',         en: 'Objection Handling' },
+      { id: 'focus',      ar: 'التركيز والحافز',               en: 'Focus / Mindset' }
+    ];
+
+    // ALL 6 KPIs auto-pull from CRM portal! (Attendance removed from numeric table)
+    const HUB_BASE_URL = 'https://alyswera.github.io/Coaching-PIP-Hub/';
+
+    const KPI_LIST = [
+      { id: 'cash',        label: 'Cash Target (%)',       defaultTarget: 100, sourceType: 'crm' },
+      { id: 'consumption', label: 'Class Consumption (%)', defaultTarget: 65,  sourceType: 'crm' },
+      { id: 'fixed',       label: 'Fixed Teacher (%)',     defaultTarget: 80,  sourceType: 'crm' },
+      { id: 'club',        label: 'English Club (%)',      defaultTarget: 40,  sourceType: 'crm' },
+      { id: 'm2_upgrade',  label: 'M2 Upgrade Rate (%)',   defaultTarget: 20,  sourceType: 'crm' },
+      { id: 'call_qa',     label: 'Call QA Score (%)',     defaultTarget: 85,  sourceType: 'crm' }
+    ];
+
+    // Simulated CRM snapshots for preview (auto-replaced by live Supabase query when deployed)
+    const DEMO_CRM_METRICS = {
+      'EGSS-101': { cash: 108, consumption: 88, fixed: 71, club: 31, m2_upgrade: 24, call_qa: 92 },
+      'EGSS-102': { cash: 64,  consumption: 69, fixed: 64, club: 25, m2_upgrade: 16, call_qa: 68 },
+      'EGSS-103': { cash: 91,  consumption: 79, fixed: 82, club: 44, m2_upgrade: 19, call_qa: 83 }
+    };
+
+    const PLAYBOOKS = {
+      cash: [
+        { ar: 'تجهيز قائمة يومية بأعلى 10 طلاب مؤهلين والاتصال بهم قبل 2 ظهراً بعرض قيمة واضح.', en: 'Call top 10 eligible renewal leads daily before 2 PM with a clear value pitch.', supAr: 'مراجعة يومية 10 دقائق + Role-play على الـ Closing.', supEn: '10-min daily hotlist review + closing role-play.' },
+        { ar: 'إرسال تذكير متابعة مرتين أسبوعياً للحالات المهتمة وإغلاق الطلبات المعلقة.', en: 'Follow up twice weekly with warm leads and close pending payments.', supAr: 'دعم في معالجة اعتراض السعر.', supEn: 'Help resolve price objections.' }
+      ],
+      consumption: [
+        { ar: 'الاتصال بطلاب Outside Pool وجدولة حصص الأسبوع القادم أثناء المكالمة مباشرة.', en: 'Call Outside Pool students and book next week’s class slots live.', supAr: 'مشاركة سكريبت تحفيز أولياء الأمور ومراجعة التقرير كل أربعاء.', supEn: 'Share engagement script and review weekly consumption.' },
+        { ar: 'متابعة الطلاب الذين لم يحجزوا أي حصة آخر 5 أيام وإرسال تذكير لطيف.', en: 'Message students with zero bookings in the last 5 days.', supAr: 'تجهيز فلتر Outside Pool.', supEn: 'Provide Outside Pool filter.' }
+      ],
+      fixed: [
+        { ar: 'تثبيت Fixed Teacher لكل طالب غير مربوط باقتراح موعدين متاحين فوراً.', en: 'Assign a Fixed Teacher to unlinked students by offering 2 open slots.', supAr: 'تسهيل إيجاد معلمين في أوقات الذروة.', supEn: 'Unblock peak-hour teacher availability.' },
+        { ar: 'مراجعة أولياء الأمور الجدد خلال 72 ساعة للتأكد من تثبيت المعلم المفضل.', en: 'Check in with new parents within 72 hours to lock a preferred teacher.', supAr: 'مشاركة قائمة المعلمين الموصى بهم.', supEn: 'Share recommended teacher roster.' }
+      ],
+      club: [
+        { ar: 'إرسال دعوة English Club أسبوعياً لكل الطلاب المؤهلين مع رابط الحجز المباشر.', en: 'Send weekly WhatsApp invites for English Club with direct booking link.', supAr: 'توفير قالب رسالة جاهز.', supEn: 'Provide ready-to-send invite template.' }
+      ],
+      m2_upgrade: [
+        { ar: 'مراجعة طلاب M2 وتجهيز خطة تعلم 3 شهور لتقديم عرض الـ Upgrade بشكل استشاري.', en: 'Review M2 cohort and pitch Upgrades with a 3-month learning roadmap.', supAr: 'مراجعة أسبوعية للـ M2 pipeline.', supEn: 'Weekly M2 pipeline check-in.' }
+      ],
+      call_qa: [
+        { ar: 'الالتزام بهيكل المكالمة الكامل (Opening → Discovery → Pitch → Next Step).', en: 'Follow full call structure (Opening → Discovery → Pitch → Next Step).', supAr: 'تقييم 3 مكالمات أسبوعياً ومشاركة QA Scorecard.', supEn: 'Score 3 random calls weekly with QA scorecard.' }
+      ],
+      attendance: [
+        { ar: 'الالتزام التام بمواعيد بدء الشفت والرد الفوري على طلبات المتابعة بدون تأخير أو غياب غير مبرر.', en: 'Strict shift start adherence and SLA responsiveness with zero unexcused absences.', supAr: 'Check-in يومي عند بداية الشفت وتوثيق أي طوارئ مسبقاً.', supEn: 'Daily shift-start check-in and pre-approved emergency notice.' }
+      ]
+    };
+
+    function isoOffset(days) {
+      const d = new Date(); d.setDate(d.getDate() + days);
+      return d.toISOString().slice(0, 10);
+    }
+
+    const SAMPLE_AGENTS = [
+      { id: 'EGSS-101', name: 'Sara Mahmoud (مثال)', role: 'Renewal Specialist' },
+      { id: 'EGSS-102', name: 'Omar Khaled (مثال)',  role: 'Renewal Specialist' },
+      { id: 'EGSS-103', name: 'Nourhan Adel (مثال)', role: 'Renewal Specialist' }
+    ];
+
+    const SAMPLE_SESSIONS = [
+      {
+        id: 'SES-2026-001',
+        agent_id: 'EGSS-102',
+        agent_name: 'Omar Khaled (مثال)',
+        coach_name: 'Team Leader',
+        session_type: 'pip_30',
+        status: 'at_risk',
+        session_date: isoOffset(-7),
+        next_checkin_date: isoOffset(1),
+        title: 'رفع Cash Target و Call QA و Attendance',
+        strengths: 'روح تعاون ممتازة مع الفريق واستجابة سريعة للتوجيهات أثناء المكالمات.',
+        root_causes: ['objection', 'attendance'],
+        kpis: [
+          { id: 'cash', actual: 64, target: 100, source: 'crm' },
+          { id: 'consumption', actual: 69, target: 65, source: 'crm' },
+          { id: 'fixed', actual: 64, target: 80, source: 'crm' },
+          { id: 'club', actual: 25, target: 40, source: 'crm' },
+          { id: 'm2_upgrade', actual: 16, target: 20, source: 'crm' },
+          { id: 'call_qa', actual: 68, target: 85, source: 'crm' }
+        ],
+        action_items: [
+          { id: 'a1', task: 'تجهيز قائمة يومية بأعلى 10 طلاب مؤهلين والاتصال قبل 2 ظهراً.', support: 'مراجعة 10 دقائق يومياً + Role-play.', due: isoOffset(-1), status: 'done' },
+          { id: 'a2', task: 'الالتزام التام بمواعيد بدء الشفت بدون تأخير أو غياب غير مبرر.', support: 'Check-in يومي عند بداية الشفت.', due: isoOffset(5), status: 'in_progress' },
+          { id: 'a3', task: 'تثبيت Fixed Teacher لكل طالب غير مربوط خلال المكالمة.', support: 'جدول أوقات المعلمين المتاحة.', due: isoOffset(10), status: 'not_started' }
+        ],
+        milestones: [
+          { label: 'Week 1 Check-in', date: isoOffset(1), status: 'pending', note: 'مراجعة QA والكاش' },
+          { label: 'Week 2 Check-in', date: isoOffset(8), status: 'pending', note: '' },
+          { label: 'Final Review (Day 30)', date: isoOffset(23), status: 'pending', note: '' }
+        ],
+        exit_criteria: 'Cash Target ≥ 95%, Call QA ≥ 85%, Fixed Teacher ≥ 80%, التزام كامل بالحضور.',
+        consequences: 'في حال عدم تحقيق الـ Exit Criteria بنهاية المدة رغم الدعم والتدريب المقدم، يتم تصعيد الملف للإدارة.',
+        employee_feedback: 'محتاج Role-play إضافي على اعتراض السعر أثناء المكالمة.',
+        has_unread_note: true,
+        ack_status: 'acknowledged',
+        ack_date: isoOffset(-7)
+      },
+      {
+        id: 'SES-2026-002',
+        agent_id: 'EGSS-101',
+        agent_name: 'Sara Mahmoud (مثال)',
+        coach_name: 'Team Leader',
+        session_type: 'coaching',
+        status: 'on_track',
+        session_date: isoOffset(-3),
+        next_checkin_date: isoOffset(4),
+        title: 'تحسين Fixed Teacher و English Club',
+        strengths: 'تحقيق Cash Target بنسبة 108% وتقييم Call QA ممتاز (92%).',
+        root_causes: ['time'],
+        kpis: [
+          { id: 'cash', actual: 108, target: 100, source: 'crm' },
+          { id: 'consumption', actual: 88, target: 65, source: 'crm' },
+          { id: 'fixed', actual: 71, target: 80, source: 'crm' },
+          { id: 'club', actual: 31, target: 40, source: 'crm' },
+          { id: 'm2_upgrade', actual: 24, target: 20, source: 'crm' },
+          { id: 'call_qa', actual: 92, target: 85, source: 'crm' }
+        ],
+        action_items: [
+          { id: 'a4', task: 'تثبيت Fixed Teacher لكل طالب جديد خلال 72 ساعة من التواصل.', support: 'مشاركة جدول أوقات المعلمين المتاحة.', due: isoOffset(4), status: 'in_progress' }
+        ],
+        milestones: [],
+        exit_criteria: '',
+        consequences: '',
+        employee_feedback: '',
+        has_unread_note: false,
+        ack_status: 'pending',
+        ack_date: ''
+      }
+    ];
+
+    let state = {
+      lang: 'ar',
+      tab: 'dashboard',
+      agents: [],
+      sessions: [],
+      editingId: null,
+      draft: null,
+      dueOnly: false,
+      editingAgentOrigId: null,
+      selectedHistoryAgentId: null,
+      reportSessionId: null,
+      reportLang: 'ar',
+      msgTone: 'supportive',
+      roSessionId: null,
+      portalAgentId: null,
+      confirmCb: null
+    };
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          state.agents = Array.isArray(p.agents) ? p.agents : [];
+          state.sessions = Array.isArray(p.sessions) ? p.sessions : [];
+          return;
+        }
+      } catch (e) {}
+      state.agents = JSON.parse(JSON.stringify(SAMPLE_AGENTS));
+      state.sessions = JSON.parse(JSON.stringify(SAMPLE_SESSIONS));
+    }
+
+    function persist() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ agents: state.agents, sessions: state.sessions })); } catch (e) {}
+    }
+
+    function t(key) { return (I18N[state.lang] && I18N[state.lang][key]) || I18N.ar[key] || key; }
+    function esc(s) { return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+    function isPip(type) { return ['pip_14', 'pip_30', 'pip_60', 'warning'].includes(type); }
+    function calcPct(s) {
+      const a = s.action_items || [];
+      return a.length ? Math.round((a.filter(x => x.status === 'done').length / a.length) * 100) : 0;
+    }
+    function daysUntil(dateStr) {
+      if (!dateStr) return null;
+      const now = new Date(); now.setHours(0,0,0,0);
+      const tgt = new Date(dateStr + 'T00:00:00');
+      return Math.round((tgt - now) / 86400000);
+    }
+    function getKpi(id) { return KPI_LIST.find(k => k.id === id) || { id, label: id, defaultTarget: 100, sourceType: 'crm' }; }
+
+    function toast(msg, kind = '') {
+      const w = document.getElementById('toast-wrap');
+      const el = document.createElement('div');
+      el.className = 'toast';
+      if (kind === 'ok') el.style.background = '#065f46';
+      if (kind === 'err') el.style.background = '#9f1239';
+      el.textContent = msg;
+      w.appendChild(el);
+      setTimeout(() => el.remove(), 2900);
+    }
+
+    function askConfirm(text, onYes) {
+      document.getElementById('confirm-text').textContent = text;
+      state.confirmCb = onYes;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => toast('تم النسخ بنجاح ✓', 'ok')).catch(() => fallbackCopy(text));
+      } else fallbackCopy(text);
+    }
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      toast('تم النسخ بنجاح ✓', 'ok');
+    }
+
+    // CRM Auto-Pull Adapter for ALL 6 KPIs (Cash, Consumption, Fixed, Club, M2 Upgrade, Call QA)
+    async function fetchCrmMetricsForAgent(agentId) {
+      if (!agentId) return null;
+      if (window.supabaseClient && typeof window.supabaseClient.from === 'function') {
+        try {
+          const { data: perf } = await window.supabaseClient
+            .from('agent_kpi_summary')
+            .select('*')
+            .eq('agent_id', agentId)
+            .maybeSingle();
+          if (perf) {
+            return {
+              cash: perf.cash_pct ?? '',
+              consumption: perf.consumption_pct ?? '',
+              fixed: perf.fixed_teacher_pct ?? '',
+              club: perf.english_club_pct ?? '',
+              m2_upgrade: perf.m2_upgrade_pct ?? '',
+              call_qa: perf.call_qa_pct ?? ''
+            };
+          }
+          const { data } = await window.supabaseClient
+            .from('Student_Detail')
+            .select('*')
+            .eq('agent_id', agentId);
+          if (Array.isArray(data) && data.length) {
+            const cElig = data.filter(r => Number(r.credits_start || 0) >= 12);
+            const fElig = data.filter(r => Number(r.credits_start || 0) > 0);
+            const clubElig = data.filter(r => r.club_eligible === true);
+            return {
+              consumption: cElig.length ? Math.round((cElig.filter(r => Number(r.classes_month || 0) >= 12).length / cElig.length) * 100) : '',
+              fixed: fElig.length ? Math.round((fElig.filter(r => r.has_fixed_teacher).length / fElig.length) * 100) : '',
+              club: clubElig.length ? Math.round((clubElig.filter(r => r.has_club).length / clubElig.length) * 100) : ''
+            };
+          }
+        } catch (e) {}
+      }
+      return DEMO_CRM_METRICS[agentId] || null;
+    }
+
+    async function applyCrmAutoFill(agentId, showFeedback = true) {
+      const metrics = await fetchCrmMetricsForAgent(agentId);
+      if (!metrics || !state.draft) {
+        if (showFeedback) toast(state.lang === 'ar' ? 'لا توجد أرقام CRM تلقائية لهذا الموظف — أدخلها يدوياً.' : 'No auto CRM metrics found — enter manually.');
+        return;
+      }
+      let filled = 0;
+      state.draft.kpis.forEach(k => {
+        if (metrics[k.id] !== undefined && metrics[k.id] !== '') {
+          k.actual = metrics[k.id];
+          k.source = 'crm';
+          filled++;
+        }
+      });
+      renderKpiRows();
+      renderSuggestedActionChips();
+      if (showFeedback && filled) {
+        toast(state.lang === 'ar' ? `تم سحب ${filled} مؤشرات تلقائي من الـ CRM ✓` : `Auto-filled ${filled} CRM KPIs ✓`, 'ok');
+      }
+    }
+
+    // Fixed dir="rtl" always!
+    function applyLang() {
+      document.getElementById('btn-lang').textContent = state.lang === 'ar' ? 'EN' : 'AR';
+      document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+      document.getElementById('f-search').placeholder = state.lang === 'ar' ? 'بحث بالاسم أو الكود...' : 'Search name or ID...';
+      document.getElementById('in-title').placeholder = state.lang === 'ar' ? 'مثال: خطة رفع Cash Target' : 'e.g., Cash Target recovery plan';
+      document.getElementById('in-strengths').placeholder = state.lang === 'ar' ? 'أبرز نقاط القوة...' : 'Key strengths...';
+      document.getElementById('in-feedback').placeholder = state.lang === 'ar' ? 'ملاحظة الموظف أو أي عوائق...' : 'Employee notes or blockers...';
+      renderActive();
+    }
+
+    function switchTab(name) {
+      state.tab = name;
+      ['dashboard', 'form', 'agents', 'portal', 'readonly'].forEach(v => {
+        document.getElementById('view-' + v).classList.toggle('hidden', v !== name);
+      });
+      const isEmpMode = name === 'readonly' || name === 'portal';
+      document.getElementById('main-nav').classList.toggle('hidden', isEmpMode);
+      document.getElementById('btn-open-portal').classList.toggle('hidden', isEmpMode);
+      document.getElementById('readonly-banner').classList.toggle('hidden', name !== 'readonly');
+      document.getElementById('portal-banner').classList.toggle('hidden', name !== 'portal');
+      document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+      renderActive();
+    }
+
+    function renderActive() {
+      if (state.tab === 'dashboard') renderDashboard();
+      if (state.tab === 'form') { if (!state.draft) newSession(); else renderForm(); }
+      if (state.tab === 'agents') renderAgents();
+      if (state.tab === 'portal') renderEmployeePortal();
+      if (state.tab === 'readonly') renderReadOnly();
+      if (!document.getElementById('report-modal').classList.contains('hidden')) {
+        const s = getReportSession();
+        if (s) {
+          document.getElementById('report-capture').innerHTML = buildExecutiveReportHTML(s, state.reportLang);
+          refreshCustomMessage(s);
+        }
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // DASHBOARD
+    // =========================================================================
+    function renderDashboard() {
+      const active = state.sessions.filter(s => ['active','on_track','at_risk'].includes(s.status)).length;
+      const pips = state.sessions.filter(s => isPip(s.session_type) && s.status !== 'completed').length;
+      const unreadNotes = state.sessions.filter(s => s.has_unread_note).length;
+      const avg = state.sessions.length ? Math.round(state.sessions.reduce((a,s) => a + calcPct(s), 0) / state.sessions.length) : 0;
+
+      document.getElementById('dash-stats').innerHTML = [
+        { k: 'Active Plans', v: active, c: 'text-blue-700', border: 'border-t-blue-600' },
+        { k: 'Active PIPs', v: pips, c: 'text-rose-700', border: 'border-t-rose-600' },
+        { k: 'New Notes', v: unreadNotes, c: 'text-amber-700', border: 'border-t-amber-500' },
+        { k: 'Avg Completion', v: avg + '%', c: 'text-emerald-700', border: 'border-t-emerald-600' }
+      ].map(x => `
+        <div class="card border-t-4 ${x.border} px-4 py-3.5">
+          <div class="text-[11px] font-semibold text-slate-500 en">${x.k}</div>
+          <div class="text-2xl font-extrabold mt-1 ${x.c} ltr-val">${x.v}</div>
+        </div>`).join('');
+
+      const ft = document.getElementById('f-filter-type');
+      const ftVal = ft.value;
+      ft.innerHTML = `<option value="">${state.lang === 'ar' ? 'كل الأنواع' : 'All Types'}</option>` +
+        Object.entries(TYPES).map(([k,v]) => `<option value="${k}">${v.label}</option>`).join('');
+      ft.value = ftVal;
+
+      const fs = document.getElementById('f-filter-status');
+      const fsVal = fs.value;
+      fs.innerHTML = `<option value="">${state.lang === 'ar' ? 'كل الحالات' : 'All Statuses'}</option>` +
+        Object.entries(STATUS).map(([k,v]) => `<option value="${k}">${v.en}</option>`).join('');
+      fs.value = fsVal;
+
+      document.getElementById('btn-filter-due').classList.toggle('selected', state.dueOnly);
+
+      const q = document.getElementById('f-search').value.trim().toLowerCase();
+      const rows = state.sessions.filter(s => {
+        if (ftVal && s.session_type !== ftVal) return false;
+        if (fsVal && s.status !== fsVal) return false;
+        if (state.dueOnly) {
+          const d = daysUntil(s.next_checkin_date);
+          if (s.status === 'completed' || d === null || d > 7) return false;
+        }
+        if (q && !`${s.agent_name} ${s.agent_id} ${s.title || ''}`.toLowerCase().includes(q)) return false;
+        return true;
+      }).sort((a,b) => (b.session_date || '').localeCompare(a.session_date || ''));
+
+      document.getElementById('table-count').textContent = `${rows.length}`;
+      document.getElementById('sessions-tbody').innerHTML = rows.length ? rows.map(s => {
+        const tm = TYPES[s.session_type] || TYPES.coaching;
+        const sm = STATUS[s.status] || STATUS.active;
+        const pct = calcPct(s);
+        const diff = daysUntil(s.next_checkin_date);
+        const dueBadge = (s.status !== 'completed' && diff !== null && diff < 0)
+          ? `<span class="badge bg-rose-100 text-rose-700 ms-1 ltr-val">${Math.abs(diff)}d late</span>`
+          : (s.status !== 'completed' && diff === 0)
+          ? `<span class="badge bg-amber-100 text-amber-800 ms-1 en">Today</span>`
+          : '';
+        const noteBadge = s.has_unread_note
+          ? `<span class="badge bg-amber-100 text-amber-900 border border-amber-300 en ms-1">New Note</span>`
+          : '';
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="px-4 py-3">
+              <div class="font-bold text-xs text-slate-900 flex items-center flex-wrap gap-1">${esc(s.agent_name)}${noteBadge}</div>
+              <div class="text-[11px] text-slate-500 ltr-val">${esc(s.agent_id)}</div>
+            </td>
+            <td class="px-4 py-3"><span class="badge ${tm.badge} en">${tm.label}</span></td>
+            <td class="px-4 py-3 text-xs text-slate-700 max-w-[200px] truncate">${esc(s.title || '-')}</td>
+            <td class="px-4 py-3">
+              <div class="flex items-center gap-2 min-w-[90px]" dir="ltr">
+                <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden">
+                  <div class="h-full ${pct === 100 ? 'bg-emerald-500' : 'bg-blue-600'}" style="width:${pct}%"></div>
+                </div>
+                <span class="text-[11px] font-bold ltr-val">${pct}%</span>
+              </div>
+            </td>
+            <td class="px-4 py-3 text-xs whitespace-nowrap"><span class="ltr-val">${s.next_checkin_date || '-'}</span>${dueBadge}</td>
+            <td class="px-4 py-3"><span class="badge ${sm.cls} en">${sm.en}</span></td>
+            <td class="px-4 py-3">
+              <div class="flex items-center justify-end gap-1">
+                <button data-report="${s.id}" class="btn-secondary !px-2 !py-1" title="Report"><i data-lucide="share-2" class="w-3.5 h-3.5 text-blue-700"></i></button>
+                <button data-edit="${s.id}" class="btn-secondary !px-2 !py-1" title="Edit"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                <button data-del-ses="${s.id}" class="btn-secondary !px-2 !py-1 hover:!text-rose-600 hover:!border-rose-300" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </td>
+          </tr>`;
+      }).join('') : `<tr><td colspan="7" class="py-10 text-center text-xs text-slate-400">${state.lang === 'ar' ? 'لا توجد جلسات حالياً.' : 'No sessions yet.'}</td></tr>`;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // FORM
+    // =========================================================================
+    function newSession(agentId = null) {
+      const ag = state.agents.find(a => a.id === agentId) || state.agents[0];
+      state.editingId = null;
+      state.draft = {
+        id: 'SES-' + new Date().getFullYear() + '-' + Math.floor(100 + Math.random() * 899),
+        agent_id: ag?.id || '',
+        agent_name: ag?.name || '',
+        coach_name: 'Team Leader',
+        session_type: 'coaching',
+        status: 'active',
+        session_date: isoOffset(0),
+        next_checkin_date: isoOffset(7),
+        title: '',
+        strengths: '',
+        root_causes: [],
+        kpis: KPI_LIST.map(k => ({ id: k.id, actual: '', target: k.defaultTarget, source: 'manual' })),
+        action_items: [{ id: 'a-' + Date.now(), task: '', support: '', due: isoOffset(7), status: 'not_started' }],
+        milestones: [],
+        exit_criteria: '',
+        consequences: '',
+        employee_feedback: '',
+        has_unread_note: false,
+        ack_status: 'pending',
+        ack_date: ''
+      };
+      switchTab('form');
+      if (ag?.id) applyCrmAutoFill(ag.id, false);
+    }
+
+    function openEdit(id) {
+      const found = state.sessions.find(s => s.id === id);
+      if (!found) return;
+      if (found.has_unread_note) { found.has_unread_note = false; persist(); }
+      state.editingId = found.id;
+      const copy = JSON.parse(JSON.stringify(found));
+      copy.kpis = KPI_LIST.map(k => {
+        const hit = (copy.kpis || []).find(x => x.id === k.id);
+        return hit ? { ...hit, source: hit.source || 'crm' } : { id: k.id, actual: '', target: k.defaultTarget, source: 'manual' };
+      });
+      state.draft = copy;
+      switchTab('form');
+    }
+
+    function renderDefBanner() {
+      const m = TYPES[state.draft.session_type] || TYPES.coaching;
+      const b = document.getElementById('def-banner');
+      b.className = `rounded-lg border px-3 py-2 text-xs flex items-start gap-2 leading-relaxed ${m.banner}`;
+      document.getElementById('def-title').textContent = m.label;
+      document.getElementById('def-desc').textContent = state.lang === 'ar' ? m.defAr : m.defEn;
+    }
+
+    function renderCarryover() {
+      const open = [];
+      state.sessions.forEach(s => {
+        if (s.id === state.editingId || s.agent_id !== state.draft.agent_id) return;
+        (s.action_items || []).forEach(a => { if (a.status !== 'done' && a.task) open.push(a); });
+      });
+      const bar = document.getElementById('carryover-bar');
+      if (!open.length) { bar.classList.add('hidden'); return; }
+      bar.classList.remove('hidden');
+      document.getElementById('carryover-msg').textContent = state.lang === 'ar'
+        ? `يوجد ${open.length} بند مفتوح من جلسة سابقة لهذا الموظف.`
+        : `${open.length} open item(s) found from prior sessions.`;
+    }
+
+    function renderForm() {
+      const d = state.draft;
+      document.getElementById('form-heading').textContent = state.editingId ? t('form_edit') : t('form_new');
+
+      const inType = document.getElementById('in-type');
+      inType.innerHTML = Object.entries(TYPES).map(([k,v]) => `<option value="${k}">${v.label}</option>`).join('');
+      inType.value = d.session_type;
+
+      const inAg = document.getElementById('in-agent');
+      inAg.innerHTML = state.agents.length
+        ? state.agents.map(a => `<option value="${a.id}">${esc(a.name)} (${esc(a.id)})</option>`).join('')
+        : `<option value="">${state.lang === 'ar' ? 'أضف موظفاً أولاً' : 'Add an agent first'}</option>`;
+      inAg.value = d.agent_id;
+
+      const inSt = document.getElementById('in-status');
+      inSt.innerHTML = Object.entries(STATUS).map(([k,v]) => `<option value="${k}">${v.en}</option>`).join('');
+      inSt.value = d.status;
+
+      const inAck = document.getElementById('in-ack');
+      inAck.innerHTML = Object.entries(ACK).map(([k,v]) => `<option value="${k}">${v[state.lang]}</option>`).join('');
+      inAck.value = d.ack_status;
+
+      document.getElementById('in-date').value = d.session_date || '';
+      document.getElementById('in-next').value = d.next_checkin_date || '';
+      document.getElementById('in-title').value = d.title || '';
+      document.getElementById('in-strengths').value = d.strengths || '';
+      document.getElementById('in-exit').value = d.exit_criteria || '';
+      document.getElementById('in-conseq').value = d.consequences || '';
+      document.getElementById('in-feedback').value = d.employee_feedback || '';
+      document.getElementById('in-coach').value = d.coach_name || '';
+
+      renderDefBanner();
+      renderCarryover();
+      renderKpiRows();
+
+      // Dynamic bilingual Strengths quick-add chips
+      document.getElementById('strength-chips').innerHTML = STRENGTH_CHIPS.map(c =>
+        `<button type="button" data-str="${esc(c[state.lang])}" class="chip !text-[11px] !py-1 !px-2.5">+ ${esc(c[state.lang])}</button>`
+      ).join('');
+
+      document.getElementById('rc-chips').innerHTML = ROOT_CAUSES.map(rc =>
+        `<button type="button" data-rc="${rc.id}" class="chip ${(d.root_causes || []).includes(rc.id) ? 'selected' : ''}">${esc(rc[state.lang])}</button>`
+      ).join('');
+
+      renderSuggestedActionChips();
+      renderActionRows();
+
+      const showPip = isPip(d.session_type);
+      document.getElementById('pip-block').classList.toggle('hidden', !showPip);
+      if (showPip) renderMilestoneRows();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderKpiRows() {
+      document.getElementById('kpi-tbody').innerHTML = state.draft.kpis.map((k, idx) => {
+        const meta = getKpi(k.id);
+        const has = k.actual !== '' && k.actual !== null && !isNaN(Number(k.actual));
+        const gap = has ? Number((Number(k.actual) - Number(k.target)).toFixed(1)) : null;
+        let gapHtml = `<span class="text-slate-300 ltr-val">—</span>`;
+        if (gap !== null) {
+          gapHtml = gap >= 0
+            ? `<span class="badge bg-emerald-50 text-emerald-700 border border-emerald-200 ltr-val">+${gap}%</span>`
+            : `<span class="badge ${gap >= -10 ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-rose-50 text-rose-700 border-rose-200'} border ltr-val">${gap}%</span>`;
+        }
+        const srcBadge = k.source === 'crm'
+          ? `<span class="badge bg-emerald-50 text-emerald-700 border border-emerald-200 en">CRM Auto</span>`
+          : `<span class="badge bg-slate-100 text-slate-500 en">Manual</span>`;
+        return `
+          <tr>
+            <td class="px-3 py-2 text-start font-semibold text-slate-800"><span class="ltr-val">${meta.label}</span></td>
+            <td class="px-2 py-2 text-center">${srcBadge}</td>
+            <td class="px-2 py-2 text-center"><input type="number" step="0.1" dir="ltr" data-kact="${idx}" value="${k.actual}" placeholder="--" class="input-ctrl !py-1 text-center text-xs en" /></td>
+            <td class="px-2 py-2 text-center"><input type="number" step="0.1" dir="ltr" data-ktgt="${idx}" value="${k.target}" class="input-ctrl !py-1 text-center text-xs en" /></td>
+            <td class="px-2 py-2 text-center">${gapHtml}</td>
+          </tr>`;
+      }).join('');
+    }
+
+    // Dynamic clickable suggestion chips based on weak KPIs + Attendance chip if selected
+    function renderSuggestedActionChips() {
+      const d = state.draft;
+      const weakIds = d.kpis
+        .filter(k => k.actual !== '' && !isNaN(Number(k.actual)) && Number(k.actual) < Number(k.target))
+        .map(k => k.id);
+      if ((d.root_causes || []).includes('attendance') && !weakIds.includes('attendance')) {
+        weakIds.push('attendance');
+      }
+      const suggestions = [];
+      weakIds.forEach(id => {
+        (PLAYBOOKS[id] || []).forEach(item => {
+          const text = state.lang === 'ar' ? item.ar : item.en;
+          const sup = state.lang === 'ar' ? item.supAr : item.supEn;
+          const label = id === 'attendance' ? 'Attendance' : getKpi(id).label.replace(' (%)', '');
+          suggestions.push({ label, text, sup });
+        });
+      });
+      const box = document.getElementById('suggested-actions-box');
+      if (!suggestions.length) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      document.getElementById('suggested-chips').innerHTML = suggestions.map((sg, i) => `
+        <button type="button" data-sug-idx="${i}" class="suggest-chip">
+          <span class="font-bold en">[${sg.label}]</span>
+          <span>+ ${esc(sg.text.length > 52 ? sg.text.slice(0, 52) + '...' : sg.text)}</span>
+        </button>`).join('');
+      state._currentSuggestions = suggestions;
+    }
+
+    function renderActionRows() {
+      const items = state.draft.action_items || [];
+      document.getElementById('actions-wrap').innerHTML = items.map((a, i) => `
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-start bg-slate-50 border border-slate-200 rounded-xl p-3">
+          <div class="md:col-span-5">
+            <label class="block text-[10px] font-semibold text-slate-500 mb-1">${state.lang === 'ar' ? 'المطلوب من الموظف (Action Required)' : 'Action Required'}</label>
+            <textarea rows="2" data-atask="${i}" placeholder="${state.lang === 'ar' ? 'اكتب التفاصيل المطلوبة من الموظف...' : 'Action details...'}" class="input-ctrl !py-1.5 text-xs resize-y leading-relaxed">${esc(a.task)}</textarea>
+          </div>
+          <div class="md:col-span-3">
+            <label class="block text-[10px] font-semibold text-slate-500 mb-1"><span class="en">Coach Support</span></label>
+            <textarea rows="2" data-asup="${i}" placeholder="Coach Support..." class="input-ctrl !py-1.5 text-xs resize-y leading-relaxed">${esc(a.support)}</textarea>
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-[10px] font-semibold text-slate-500 mb-1"><span class="en">Due Date</span></label>
+            <input type="date" data-adue="${i}" value="${a.due || ''}" class="input-ctrl !py-1.5 text-xs en" />
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-[10px] font-semibold text-slate-500 mb-1"><span class="en">Status</span></label>
+            <div class="flex items-center gap-1">
+              <select data-ast="${i}" class="input-ctrl !py-1.5 !px-1.5 text-[11px] en">
+                ${Object.entries(ACT_STATUS).map(([k,v]) => `<option value="${k}" ${a.status === k ? 'selected' : ''}>${v.label}</option>`).join('')}
+              </select>
+              <button type="button" data-adel="${i}" class="p-1 text-slate-400 hover:text-rose-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+          </div>
+        </div>`).join('');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderMilestoneRows() {
+      const ms = state.draft.milestones || [];
+      document.getElementById('ms-wrap').innerHTML = ms.map((m, i) => `
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-rose-50/40 border border-rose-200/70 rounded-lg p-2">
+          <input type="text" data-mlab="${i}" value="${esc(m.label)}" class="sm:col-span-3 input-ctrl !py-1 text-xs font-semibold en" />
+          <input type="date" data-mdat="${i}" value="${m.date || ''}" class="sm:col-span-3 input-ctrl !py-1 text-xs en" />
+          <select data-mst="${i}" class="sm:col-span-2 input-ctrl !py-1 text-xs en">
+            <option value="pending" ${m.status === 'pending' ? 'selected' : ''}>Pending</option>
+            <option value="completed" ${m.status === 'completed' ? 'selected' : ''}>Completed</option>
+            <option value="missed" ${m.status === 'missed' ? 'selected' : ''}>Missed</option>
+          </select>
+          <input type="text" data-mnote="${i}" value="${esc(m.note || '')}" placeholder="Note..." class="sm:col-span-4 input-ctrl !py-1 text-xs" />
+        </div>`).join('');
+    }
+
+    function generateMilestones() {
+      const base = new Date((state.draft.session_date || isoOffset(0)) + 'T00:00:00');
+      const add = n => { const x = new Date(base); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+      const tp = state.draft.session_type;
+      const arr = tp === 'pip_14'
+        ? [['Day 4 Check-in', 4], ['Day 7 Review', 7], ['Day 14 Final', 14]]
+        : tp === 'pip_60'
+        ? [['Week 2 Check-in', 14], ['Day 30 Review', 30], ['Day 60 Final', 60]]
+        : tp === 'warning'
+        ? [['Day 7 Check-in', 7]]
+        : [['Week 1 Check-in', 7], ['Week 2 Check-in', 14], ['Final Review (Day 30)', 30]];
+      state.draft.milestones = arr.map(([label, d]) => ({ label, date: add(d), status: 'pending', note: '' }));
+      state.draft.next_checkin_date = arr[0] ? add(arr[0][1]) : state.draft.next_checkin_date;
+      document.getElementById('in-next').value = state.draft.next_checkin_date;
+      renderMilestoneRows();
+      toast('تم توليد التواريخ ✓', 'ok');
+    }
+
+    function autoGeneratePlan() {
+      const d = state.draft;
+      const weak = d.kpis.filter(k => k.actual !== '' && !isNaN(Number(k.actual)) && Number(k.actual) < Number(k.target));
+      const hasAtt = (d.root_causes || []).includes('attendance');
+      if (!weak.length && !hasAtt) {
+        toast(state.lang === 'ar' ? 'أدخل رقم Actual أقل من Target أو اختر Attendance.' : 'Enter a below-target KPI or select Attendance.', 'err');
+        return;
+      }
+      const base = new Date((d.session_date || isoOffset(0)) + 'T00:00:00');
+      const add = n => { const x = new Date(base); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+      const built = weak.map((k, i) => {
+        const pb = (PLAYBOOKS[k.id] || [])[0];
+        return {
+          id: 'auto-' + Date.now() + '-' + i,
+          task: pb ? (state.lang === 'ar' ? pb.ar : pb.en) : `${getKpi(k.id).label}: ${k.actual}% → ${k.target}%`,
+          support: pb ? (state.lang === 'ar' ? pb.supAr : pb.supEn) : '',
+          due: add(Math.min((i + 1) * 5, TYPES[d.session_type].days)),
+          status: 'not_started'
+        };
+      });
+      if (hasAtt) {
+        const apb = PLAYBOOKS.attendance[0];
+        built.push({ id: 'auto-att-' + Date.now(), task: state.lang === 'ar' ? apb.ar : apb.en, support: state.lang === 'ar' ? apb.supAr : apb.supEn, due: add(7), status: 'not_started' });
+      }
+      d.action_items = built;
+      if (!d.title) {
+        d.title = weak.slice(0, 2).map(k => getKpi(k.id).label.replace(' (%)', '')).join(' & ') || 'Attendance Plan';
+      }
+      if (isPip(d.session_type)) {
+        const listTxt = weak.map(k => `${getKpi(k.id).label.replace(' (%)', '')} ≥ ${k.target}%`).join(', ');
+        d.exit_criteria = state.lang === 'ar'
+          ? `الوصول إلى والحفاظ على: ${listTxt}${hasAtt ? '، والالتزام الكامل بالحضور' : ''}.`
+          : `Reach and sustain: ${listTxt}${hasAtt ? ', plus full attendance compliance' : ''}.`;
+        d.consequences = state.lang === 'ar'
+          ? 'في حال عدم تحقيق الـ Exit Criteria بنهاية المدة رغم الدعم والتدريب المقدم، يتم تصعيد الملف للإدارة.'
+          : 'If Exit Criteria are unmet by end of period, the case escalates per policy.';
+        if (!d.milestones.length) generateMilestones();
+      }
+      renderForm();
+      toast(`تم توليد ${built.length} بند تلقائي ✨`, 'ok');
+    }
+
+    function syncForm() {
+      const d = state.draft;
+      d.session_date = document.getElementById('in-date').value;
+      d.next_checkin_date = document.getElementById('in-next').value;
+      d.title = document.getElementById('in-title').value.trim();
+      d.strengths = document.getElementById('in-strengths').value.trim();
+      d.exit_criteria = document.getElementById('in-exit').value.trim();
+      d.consequences = document.getElementById('in-conseq').value.trim();
+      d.employee_feedback = document.getElementById('in-feedback').value.trim();
+      d.ack_status = document.getElementById('in-ack').value;
+      d.coach_name = document.getElementById('in-coach').value.trim();
+    }
+
+    function saveSession(openRep = false) {
+      syncForm();
+      const d = state.draft;
+      if (!d.agent_id) { toast(state.lang === 'ar' ? 'أضف موظفاً أولاً.' : 'Add an agent first.', 'err'); return; }
+      const ag = state.agents.find(a => a.id === d.agent_id);
+      d.agent_name = ag ? ag.name : d.agent_id;
+      const clean = JSON.parse(JSON.stringify(d));
+      clean.kpis = clean.kpis.filter(k => k.actual !== '' && k.actual !== null);
+      if (!clean.title) clean.title = TYPES[clean.session_type].label;
+
+      const idx = state.sessions.findIndex(s => s.id === clean.id);
+      if (idx >= 0) state.sessions[idx] = clean; else state.sessions.unshift(clean);
+      persist();
+      state.editingId = clean.id;
+      toast('تم الحفظ بنجاح ✓', 'ok');
+      if (openRep) openReport(clean.id); else switchTab('dashboard');
+    }
+
+    // =========================================================================
+    // AGENTS DIRECTORY
+    // =========================================================================
+    function renderAgents() {
+      document.getElementById('agents-tbody').innerHTML = state.agents.length ? state.agents.map(a => {
+        const list = state.sessions.filter(s => s.agent_id === a.id);
+        const open = list.reduce((acc, s) => acc + (s.action_items || []).filter(i => i.status !== 'done').length, 0);
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3 text-xs font-semibold"><span class="ltr-val">${esc(a.id)}</span></td>
+            <td class="px-4 py-3 text-xs font-bold text-slate-900">${esc(a.name)}</td>
+            <td class="px-4 py-3 text-xs text-slate-600"><span class="en">${esc(a.role || '-')}</span></td>
+            <td class="px-4 py-3 text-center text-xs font-bold"><span class="ltr-val">${list.length}</span></td>
+            <td class="px-4 py-3 text-center"><span class="badge ${open ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'} ltr-val">${open}</span></td>
+            <td class="px-4 py-3">
+              <div class="flex items-center justify-end gap-1">
+                <button data-ag-portal="${esc(a.id)}" class="btn-secondary !px-2 !py-1 text-xs !border-indigo-200 !text-indigo-700 hover:!bg-indigo-50 en">Portal</button>
+                <button data-ag-hist="${esc(a.id)}" class="btn-secondary !px-2 !py-1 text-xs en">History</button>
+                <button data-ag-edit="${esc(a.id)}" class="btn-secondary !px-2 !py-1" title="Edit"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                <button data-ag-del="${esc(a.id)}" class="btn-secondary !px-2 !py-1 hover:!text-rose-600 hover:!border-rose-300" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </td>
+          </tr>`;
+      }).join('') : `<tr><td colspan="6" class="py-10 text-center text-xs text-slate-400">${state.lang === 'ar' ? 'لا يوجد موظفون — اضغط "إضافة موظف".' : 'No agents yet.'}</td></tr>`;
+
+      const box = document.getElementById('agent-history-box');
+      if (state.selectedHistoryAgentId) {
+        const ag = state.agents.find(x => x.id === state.selectedHistoryAgentId);
+        if (ag) {
+          const hist = state.sessions.filter(s => s.agent_id === ag.id).sort((a,b) => (b.session_date || '').localeCompare(a.session_date || ''));
+          box.classList.remove('hidden');
+          box.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-bold text-sm text-slate-900">${esc(ag.name)} <span class="text-slate-400 ltr-val">(${esc(ag.id)})</span></h3>
+              <button onclick="newSession('${esc(ag.id)}')" class="btn-accent !py-1 !px-2.5 text-xs"><i data-lucide="plus" class="w-3.5 h-3.5"></i> ${state.lang === 'ar' ? 'جلسة جديدة' : 'New Session'}</button>
+            </div>
+            ${hist.length ? `<div class="space-y-2">${hist.map(s => `
+              <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="badge ${(TYPES[s.session_type] || TYPES.coaching).badge} en">${(TYPES[s.session_type] || TYPES.coaching).label}</span>
+                  <span class="font-bold text-slate-800">${esc(s.title)}</span>
+                  <span class="text-slate-500 ltr-val">${s.session_date}</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button data-report="${s.id}" class="btn-secondary !py-1 !px-2 text-[11px] en">Report</button>
+                  <button data-edit="${s.id}" class="btn-secondary !py-1 !px-2 text-[11px] en">Edit</button>
+                </div>
+              </div>`).join('')}</div>` : `<p class="text-xs text-slate-400">${state.lang === 'ar' ? 'لا توجد جلسات مسجلة لهذا الموظف.' : 'No sessions yet.'}</p>`}
+          `;
+        } else box.classList.add('hidden');
+      } else box.classList.add('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function openAgentModal(agent = null) {
+      state.editingAgentOrigId = agent ? agent.id : null;
+      document.getElementById('agent-modal-title').textContent = agent
+        ? (state.lang === 'ar' ? 'تعديل بيانات الموظف' : 'Edit Agent')
+        : (state.lang === 'ar' ? 'إضافة موظف جديد' : 'Add New Agent');
+      document.getElementById('ag-id').value = agent ? agent.id : '';
+      document.getElementById('ag-name').value = agent ? agent.name : '';
+      document.getElementById('ag-role').value = agent ? agent.role : 'Renewal Specialist';
+      document.getElementById('agent-modal').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // EXECUTIVE REPORT (Slim Navy Bar + Fixed LTR Bars + Dimensional Cards + Aligned Table)
+    // =========================================================================
+    function buildExecutiveReportHTML(s, langMode) {
+      const tm = TYPES[s.session_type] || TYPES.coaching;
+      const sm = STATUS[s.status] || STATUS.active;
+      const ack = ACK[s.ack_status] || ACK.pending;
+      const isEn = langMode === 'en';
+      const isBi = langMode === 'bi';
+      const L = (ar, en) => isBi ? `${ar} / <span class="en opacity-70 font-normal">${en}</span>` : (isEn ? en : ar);
+      const pct = calcPct(s);
+      const kpis = (s.kpis || []).filter(k => k.actual !== '' && k.actual !== null);
+
+      const kpiCards = kpis.map(k => {
+        const m = getKpi(k.id);
+        const actual = Number(k.actual);
+        const target = Number(k.target);
+        const gap = Number((actual - target).toFixed(1));
+        const fillPct = Math.max(0, Math.min(100, actual));
+        const tickPct = Math.max(0, Math.min(98, target));
+        const barColor = gap >= 0 ? 'linear-gradient(90deg, #10b981, #059669)' : gap >= -10 ? 'linear-gradient(90deg, #f59e0b, #d97706)' : 'linear-gradient(90deg, #fb7185, #e11d48)';
+        const topBar = gap >= 0 ? '#059669' : gap >= -10 ? '#d97706' : '#e11d48';
+        const pillCls = gap >= 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : gap >= -10 ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-rose-50 text-rose-700 border-rose-200';
+        const remText = gap >= 0
+          ? (isEn ? `Above target (+${gap}%)` : `متجاوز الـ Target (+${gap}%)`)
+          : (isEn ? `Remaining: ${Math.abs(gap)}%` : `متبقي: ${Math.abs(gap)}%`);
+
+        return `
+          <div class="kpi-exec-card p-3.5 space-y-2">
+            <div style="background:${topBar};" class="h-1 w-full absolute top-0 left-0 right-0"></div>
+            <div class="flex items-center justify-between gap-2 pt-0.5">
+              <span class="text-[11px] font-bold text-slate-800 ltr-val">${m.label.replace(' (%)', '')}</span>
+              <span class="badge border ${pillCls} ltr-val !text-[10px]">${gap >= 0 ? '+' : ''}${gap}%</span>
+            </div>
+            <div class="flex items-baseline justify-between">
+              <span class="text-xl font-extrabold text-slate-900 ltr-val">${actual}%</span>
+              <span class="text-[10px] font-semibold text-slate-500 ltr-val">Target: ${target}%</span>
+            </div>
+            <!-- FIXED: Progress bar ALWAYS dir="ltr" so fill & Target tick align accurately -->
+            <div dir="ltr" class="relative h-2.5 rounded-full bg-slate-200 overflow-visible">
+              <div class="h-full rounded-full" style="width:${fillPct}%; background:${barColor};"></div>
+              <div title="Target ${target}%" class="absolute top-[-3px] bottom-[-3px] w-[2.5px] bg-slate-900 rounded-full" style="left:${tickPct}%;"></div>
+            </div>
+            <div class="text-[10px] font-semibold ${gap >= 0 ? 'text-emerald-700' : 'text-slate-600'}">${remText}</div>
+          </div>`;
+      }).join('');
+
+      const actionRows = (s.action_items || []).map((a, i) => {
+        const am = ACT_STATUS[a.status] || ACT_STATUS.not_started;
+        return `
+          <tr class="border-b border-slate-100 last:border-b-0 align-top hover:bg-slate-50/70">
+            <td class="py-3 px-3 text-center">
+              <span class="w-5 h-5 rounded-full bg-slate-900 text-white text-[10px] font-bold inline-flex items-center justify-center ltr-val">${i + 1}</span>
+            </td>
+            <td class="py-3 px-3 text-xs font-semibold text-slate-900 leading-relaxed whitespace-pre-line">${esc(a.task || '-')}</td>
+            <td class="py-3 px-3 text-xs text-slate-600 leading-relaxed whitespace-pre-line">${esc(a.support || '-')}</td>
+            <td class="py-3 px-3 text-[11px] font-semibold text-slate-700 whitespace-nowrap text-center"><span class="ltr-val">${a.due || '-'}</span></td>
+            <td class="py-3 px-3 text-center"><span class="badge ${am.cls} en">${am.label}</span></td>
+          </tr>`;
+      }).join('');
+
+      return `
+        <div dir="rtl" class="bg-white text-slate-900">
+          <!-- SLIM COMPACT NAVY HEADER BAR (Type, Agent, Date only — smaller crisp font) -->
+          <div style="background: linear-gradient(90deg, #0f172a 0%, #1e293b 100%);" class="px-5 py-3 text-white relative">
+            <div style="background: ${tm.accent};" class="h-1 w-full absolute top-0 left-0 right-0"></div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-6 h-6 rounded bg-white/15 border border-white/25 inline-flex items-center justify-center font-extrabold text-[10px] en shrink-0">51</span>
+                <span class="font-bold text-sm en">${tm.label}</span>
+                <span class="text-slate-400">|</span>
+                <span class="font-semibold text-slate-100 truncate">${esc(s.agent_name)}</span>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-[11px] text-slate-300 ltr-val">${s.session_date}</span>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/15 border border-white/25 text-white en">${sm.en}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="px-5 sm:px-6 py-5 space-y-5">
+            <!-- Purpose strip -->
+            <div class="rounded-lg border px-3.5 py-2 text-[11px] leading-relaxed ${tm.banner}">
+              <span class="font-bold en">Purpose:</span> ${isBi ? `${tm.defAr} | ${tm.defEn}` : (isEn ? tm.defEn : tm.defAr)}
+            </div>
+
+            <!-- Dimensional Metadata Cards -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="meta-exec-card p-3 border-s-4 border-s-slate-800">
+                <div class="text-[10px] font-bold text-slate-400 uppercase en">Agent</div>
+                <div class="text-xs font-extrabold text-slate-900 mt-1" style="unicode-bidi:plaintext;">${esc(s.agent_name)}</div>
+                <div class="text-[10px] text-slate-500 mt-0.5 ltr-val">${esc(s.agent_id)}</div>
+              </div>
+              <div class="meta-exec-card p-3 border-s-4 border-s-indigo-600">
+                <div class="text-[10px] font-bold text-slate-400 uppercase en">Coach / Admin</div>
+                <div class="text-xs font-extrabold text-slate-900 mt-1">${esc(s.coach_name || '-')}</div>
+              </div>
+              <div class="meta-exec-card p-3 border-s-4 border-s-blue-600">
+                <div class="text-[10px] font-bold text-slate-400 uppercase en">Next Check-in</div>
+                <div class="text-xs font-extrabold text-blue-700 mt-1 ltr-val">${s.next_checkin_date || '-'}</div>
+              </div>
+              <div class="meta-exec-card p-3 border-s-4 border-s-emerald-600">
+                <div class="text-[10px] font-bold text-slate-400 uppercase en">Plan Progress</div>
+                <div class="flex items-center gap-2 mt-1.5" dir="ltr">
+                  <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden">
+                    <div class="h-full bg-emerald-600 rounded-full" style="width:${pct}%"></div>
+                  </div>
+                  <span class="text-xs font-extrabold text-emerald-700 ltr-val">${pct}%</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Strengths -->
+            ${s.strengths ? `
+            <div class="rounded-lg border border-emerald-200 bg-emerald-50/50 border-s-4 border-s-emerald-600 px-4 py-3 shadow-sm">
+              <div class="text-[10px] font-extrabold text-emerald-800 uppercase mb-1 en">Strengths &amp; Highlights</div>
+              <p class="text-xs text-slate-800 leading-relaxed whitespace-pre-line">${esc(s.strengths)}</p>
+            </div>` : ''}
+
+            <!-- KPIs Visual Scorecard -->
+            ${kpiCards ? `
+            <div>
+              <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wide mb-2.5 pb-1.5 border-b border-slate-200"><span class="en">Performance Scorecard (KPIs)</span></h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">${kpiCards}</div>
+            </div>` : ''}
+
+            <!-- Action Plan Table (FIXED Alignment — table-fixed, NO inline-block on th/td!) -->
+            <div>
+              <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wide mb-2.5 pb-1.5 border-b border-slate-200">${L('خطة العمل المطلوبة', 'Action Plan')}</h3>
+              <div class="border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                <table class="w-full table-fixed border-collapse">
+                  <thead class="bg-slate-900 text-white text-[11px]">
+                    <tr>
+                      <th class="py-2.5 px-2 text-center w-[7%]"><span class="en">#</span></th>
+                      <th class="py-2.5 px-3 text-start w-[37%]"><span class="en">Action Required</span></th>
+                      <th class="py-2.5 px-3 text-start w-[26%]"><span class="en">Coach Support</span></th>
+                      <th class="py-2.5 px-2 text-center w-[15%]"><span class="en">Due Date</span></th>
+                      <th class="py-2.5 px-2 text-center w-[15%]"><span class="en">Status</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>${actionRows}</tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- PIP Milestones & Exit Criteria -->
+            ${isPip(s.session_type) ? `
+            <div class="space-y-3 pt-1">
+              <h3 class="text-xs font-extrabold text-rose-800 uppercase tracking-wide pb-1.5 border-b border-rose-200"><span class="en">PIP Check-in Schedule &amp; Exit Criteria</span></h3>
+              ${(s.milestones || []).length ? `
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                ${s.milestones.map(m => `
+                  <div class="meta-exec-card flex items-center justify-between gap-2 p-2.5 border-rose-200/80 text-xs">
+                    <div>
+                      <div class="font-bold text-slate-900 en">${esc(m.label)}</div>
+                      ${m.note ? `<div class="text-[11px] text-slate-600 mt-0.5">${esc(m.note)}</div>` : ''}
+                    </div>
+                    <div class="text-end shrink-0">
+                      <div class="text-[11px] font-bold ltr-val text-slate-700">${m.date || '-'}</div>
+                      <span class="badge bg-slate-100 border border-slate-200 text-slate-600 !text-[9px] en mt-0.5">${m.status}</span>
+                    </div>
+                  </div>`).join('')}
+              </div>` : ''}
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                ${s.exit_criteria ? `<div class="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3.5 shadow-sm"><div class="font-extrabold text-emerald-900 mb-1 en">Exit / Success Criteria</div><p class="text-slate-800 leading-relaxed whitespace-pre-line">${esc(s.exit_criteria)}</p></div>` : ''}
+                ${s.consequences ? `<div class="rounded-lg border border-rose-200 bg-rose-50/60 p-3.5 shadow-sm"><div class="font-extrabold text-rose-900 mb-1 en">Next Steps if Unmet</div><p class="text-slate-800 leading-relaxed whitespace-pre-line">${esc(s.consequences)}</p></div>` : ''}
+              </div>
+            </div>` : ''}
+
+            <!-- Sign-off Footer -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-4 border-t-2 border-slate-200 text-xs">
+              <div class="meta-exec-card p-3.5">
+                <div class="text-[10px] font-extrabold text-slate-400 uppercase mb-1 en">Employee Note / Feedback</div>
+                <p class="text-slate-700 leading-relaxed min-h-[22px] whitespace-pre-line">${esc(s.employee_feedback || '—')}</p>
+              </div>
+              <div class="meta-exec-card p-3.5 flex flex-col justify-between">
+                <div>
+                  <div class="text-[10px] font-extrabold text-slate-400 uppercase mb-1 en">Acknowledgement</div>
+                  <div class="font-bold text-slate-900">${ack[isEn ? 'en' : 'ar']}</div>
+                </div>
+                <div class="flex items-center justify-between pt-2 mt-3 border-t border-slate-200 text-[10px] text-slate-500">
+                  <span><span class="en">Date:</span> <strong class="ltr-val">${s.ack_date || '____-__-__'}</strong></span>
+                  <span class="en font-semibold">51Talk</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function buildViewOnlyLink(s) {
+      return `${HUB_BASE_URL}?session=${encodeURIComponent(s.id)}`;
+    }
+
+    function buildCustomMessage(s, tone) {
+      const tm = TYPES[s.session_type] || TYPES.coaching;
+      const weakNames = (s.kpis || [])
+        .filter(k => k.actual !== '' && Number(k.actual) < Number(k.target))
+        .slice(0, 3)
+        .map(k => getKpi(k.id).label.replace(' (%)', ''))
+        .join('، ');
+      const focus = weakNames || s.title || tm.label;
+      const link = buildViewOnlyLink(s);
+      const nextDate = s.next_checkin_date || '-';
+
+      if (tone === 'formal') {
+        return `أهلاً ${s.agent_name}،\nبناءً على جلسة الـ ${tm.label} اليوم، مرفق رابط الخطة الرسمية لمتابعة تحقيق الأهداف المطلوبة (${focus}).\nموعد الـ Check-in القادم: ${nextDate}\n\nيرجى الاطلاع على التفاصيل وتأكيد الموافقة أو إضافة أي ملاحظة من خلال الرابط:\n${link}`;
+      }
+      if (tone === 'focused') {
+        return `أهلاً ${s.agent_name}،\nده ملخص الـ ${tm.label} بتاعتنا النهاردة — تركيزنا الأساسي هيكون على: ${focus}.\nموعد الـ Check-in الجاي: ${nextDate}\n\nتقدر تتابع الـ Action Plan وتكتب أي ملاحظة من اللينك ده:\n${link}`;
+      }
+      return `أهلاً يا ${s.agent_name} 👋\nمبسوط بجلستنا النهاردة (${tm.label}) ومقدر مجهودك. عشان نوصل للـ Target في (${focus}) بشكل أسهل، جمعتلك كل الخطوات اللي اتفقنا عليها وميعاد الـ Check-in الجاي (${nextDate}).\n\nافتح اللينك ده لمتابعة الخطة ولو عندك أي سؤال أو ملاحظة اكتبها هناك:\n${link}`;
+    }
+
+    function refreshCustomMessage(s) {
+      document.querySelectorAll('[data-tone]').forEach(b => b.classList.toggle('selected', b.dataset.tone === state.msgTone));
+      document.getElementById('rep-msg-text').value = buildCustomMessage(s, state.msgTone);
+    }
+
+    function getReportSession() { return state.sessions.find(x => x.id === state.reportSessionId) || state.draft; }
+
+    function openReport(id) {
+      const s = state.sessions.find(x => x.id === id) || (state.draft?.id === id ? state.draft : null);
+      if (!s) return;
+      state.reportSessionId = s.id;
+      state.reportLang = state.lang;
+      state.msgTone = (TYPES[s.session_type] || TYPES.coaching).defaultTone || 'supportive';
+      document.getElementById('rep-lang').value = state.reportLang;
+      document.getElementById('report-capture').innerHTML = buildExecutiveReportHTML(s, state.reportLang);
+      refreshCustomMessage(s);
+      document.getElementById('report-modal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    async function exportPNG() {
+      const s = getReportSession();
+      if (!window.html2canvas) { toast('استخدم خيار PDF مؤقتاً', 'err'); return; }
+      try {
+        toast('جاري تجهيز الصورة...');
+        const canvas = await html2canvas(document.getElementById('report-capture'), { scale: 2, backgroundColor: '#ffffff', useCORS: true });
+        const a = document.createElement('a');
+        a.download = `${s.agent_id}_${s.session_type}_${s.session_date}.png`;
+        a.href = canvas.toDataURL('image/png');
+        a.click();
+        toast('تم تحميل PNG ✓', 'ok');
+      } catch (e) { toast('تعذر تصدير الصورة', 'err'); }
+    }
+
+    function renderReadOnly() {
+      const s = state.sessions.find(x => x.id === state.roSessionId) || state.draft;
+      if (!s) return;
+      document.getElementById('readonly-box').innerHTML = `
+        <div class="space-y-4">
+          <div class="rounded-xl shadow-lg border border-slate-200 overflow-hidden">
+            ${buildExecutiveReportHTML(s, state.lang)}
+          </div>
+          <div class="card p-5 space-y-3 border-blue-200 bg-blue-50/30">
+            <h3 class="text-sm font-bold text-slate-900">ملاحظتك أو تعليقك على الخطة <span class="en text-slate-500 font-normal text-xs">(Employee Note)</span></h3>
+            <textarea id="ro-note-input" rows="3" class="input-ctrl text-xs bg-white resize-y" placeholder="اكتب أي ملاحظة أو تحدي أو دعم إضافي تحتاجه...">${esc(s.employee_feedback || '')}</textarea>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[11px] text-slate-500">يمكنك كتابة ملاحظتك وتأكيد الاطلاع فقط — باقي الخطة للعرض والمتابعة.</span>
+              <button id="btn-ro-submit" class="btn-accent !bg-emerald-600 hover:!bg-emerald-700">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                <span>إرسال الملاحظة وتأكيد الاطلاع</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+      document.getElementById('btn-ro-submit').addEventListener('click', async () => {
+        const note = document.getElementById('ro-note-input').value.trim();
+        s.employee_feedback = note;
+        s.ack_status = 'acknowledged';
+        s.ack_date = isoOffset(0);
+        s.has_unread_note = Boolean(note);
+        if (window.supabaseClient && typeof window.supabaseClient.rpc === 'function') {
+          try { await window.supabaseClient.rpc('submit_employee_feedback', { p_session_id: s.id, p_feedback: note }); } catch (e) {}
+        }
+        persist();
+        renderReadOnly();
+        toast('تم إرسال ملاحظتك وتأكيد الاطلاع ✓', 'ok');
+      });
+      if (window.lucide) lucide.createIcons();
+    }
+
+
+    // =========================================================================
+    // EMPLOYEE PORTAL (MY PLANS — Agent sees ONLY their own data)
+    // =========================================================================
+    function renderEmployeePortal() {
+      const sel = document.getElementById('portal-agent-select');
+      if (!state.agents.length) {
+        sel.innerHTML = `<option value="">--</option>`;
+        document.getElementById('view-portal').innerHTML = `<div class="card p-10 text-center text-sm text-slate-400">${state.lang === 'ar' ? 'لا يوجد موظفون مسجلون حالياً.' : 'No agents found.'}</div>`;
+        return;
+      }
+      if (!state.portalAgentId || !state.agents.some(a => a.id === state.portalAgentId)) {
+        state.portalAgentId = state.agents[0].id;
+      }
+      sel.innerHTML = state.agents.map(a =>
+        `<option value="${esc(a.id)}" class="text-slate-900" ${a.id === state.portalAgentId ? 'selected' : ''}>${esc(a.name)} (${esc(a.id)})</option>`
+      ).join('');
+
+      const ag = state.agents.find(a => a.id === state.portalAgentId);
+      const mySessions = state.sessions
+        .filter(s => s.agent_id === state.portalAgentId)
+        .sort((a, b) => (b.session_date || '').localeCompare(a.session_date || ''));
+
+      const activeCount = mySessions.filter(s => s.status !== 'completed').length;
+      const totalItems = mySessions.reduce((sum, s) => sum + (s.action_items || []).length, 0);
+      const doneItems = mySessions.reduce((sum, s) => sum + (s.action_items || []).filter(i => i.status === 'done').length, 0);
+      const reviewItems = mySessions.reduce((sum, s) => sum + (s.action_items || []).filter(i => i.status === 'ready_for_review').length, 0);
+      const overallPct = totalItems ? Math.round((doneItems / totalItems) * 100) : 0;
+      const nextDates = mySessions
+        .filter(s => s.status !== 'completed' && s.next_checkin_date)
+        .map(s => s.next_checkin_date)
+        .sort();
+      const nextCheckin = nextDates[0] || '-';
+
+      const cardsHtml = mySessions.length ? mySessions.map(s => {
+        const tm = TYPES[s.session_type] || TYPES.coaching;
+        const sm = STATUS[s.status] || STATUS.active;
+        const pct = calcPct(s);
+        const kpis = (s.kpis || []).filter(k => k.actual !== '' && k.actual !== null);
+
+        const kpiMini = kpis.map(k => {
+          const m = getKpi(k.id);
+          const actual = Number(k.actual);
+          const target = Number(k.target);
+          const gap = Number((actual - target).toFixed(1));
+          const fillPct = Math.max(0, Math.min(100, actual));
+          const tickPct = Math.max(0, Math.min(98, target));
+          const barColor = gap >= 0 ? 'linear-gradient(90deg, #10b981, #059669)' : gap >= -10 ? 'linear-gradient(90deg, #f59e0b, #d97706)' : 'linear-gradient(90deg, #fb7185, #e11d48)';
+          return `
+            <div class="kpi-exec-card p-3 space-y-1.5">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[11px] font-bold text-slate-800 ltr-val">${m.label.replace(' (%)', '')}</span>
+                <span class="text-[11px] font-extrabold ltr-val ${gap >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${actual}% / ${target}%</span>
+              </div>
+              <div dir="ltr" class="relative h-2 rounded-full bg-slate-200 overflow-visible">
+                <div class="h-full rounded-full" style="width:${fillPct}%; background:${barColor};"></div>
+                <div class="absolute top-[-2px] bottom-[-2px] w-[2px] bg-slate-900 rounded-full" style="left:${tickPct}%;"></div>
+              </div>
+            </div>`;
+        }).join('');
+
+        const actList = (s.action_items || []).map((a, idx) => {
+          const am = ACT_STATUS[a.status] || ACT_STATUS.not_started;
+          const canMark = a.status !== 'done' && a.status !== 'ready_for_review';
+          return `
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-lg border border-slate-200 bg-slate-50/70">
+              <div class="flex items-start gap-2.5 min-w-0">
+                <span class="w-5 h-5 rounded-full bg-slate-900 text-white text-[10px] font-bold inline-flex items-center justify-center shrink-0 mt-0.5 ltr-val">${idx + 1}</span>
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-slate-900 leading-relaxed whitespace-pre-line">${esc(a.task || '-')}</div>
+                  ${a.support ? `<div class="text-[11px] text-slate-500 mt-0.5"><span class="font-semibold en">Coach Support:</span> ${esc(a.support)}</div>` : ''}
+                  <div class="text-[10px] text-slate-500 mt-1"><span class="en">Due:</span> <span class="ltr-val font-semibold">${a.due || '-'}</span></div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="badge ${am.cls} en">${am.label}</span>
+                ${canMark ? `<button type="button" data-portal-ready="${s.id}" data-act-idx="${idx}" class="btn-secondary !py-1 !px-2.5 text-[11px] !border-indigo-300 !text-indigo-700 hover:!bg-indigo-50">${state.lang === 'ar' ? 'جاهز للمراجعة ✓' : 'Mark Ready'}</button>` : ''}
+              </div>
+            </div>`;
+        }).join('');
+
+        return `
+          <div class="card overflow-hidden">
+            <div style="background: linear-gradient(90deg, #0f172a 0%, #1e293b 100%);" class="px-5 py-3 text-white relative">
+              <div style="background: ${tm.accent};" class="h-1 w-full absolute top-0 left-0 right-0"></div>
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2">
+                  <span class="font-bold text-sm en">${tm.label}</span>
+                  <span class="text-slate-400">•</span>
+                  <span class="text-slate-200 font-semibold">${esc(s.title || '')}</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="text-[11px] text-slate-300 ltr-val">${s.session_date}</span>
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/15 border border-white/25 en">${sm.en}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="text-slate-600"><span class="en font-semibold">Next Check-in:</span> <span class="ltr-val font-bold text-blue-700">${s.next_checkin_date || '-'}</span></div>
+                <div class="flex items-center gap-2 min-w-[140px]" dir="ltr">
+                  <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden">
+                    <div class="h-full bg-emerald-600 rounded-full" style="width:${pct}%"></div>
+                  </div>
+                  <span class="text-xs font-extrabold text-emerald-700 ltr-val">${pct}%</span>
+                </div>
+              </div>
+
+              ${kpiMini ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">${kpiMini}</div>` : ''}
+
+              <div class="space-y-2">
+                <div class="text-xs font-extrabold text-slate-900">${state.lang === 'ar' ? 'المطلوب منك (Action Plan)' : 'Your Action Items'}</div>
+                ${actList || `<p class="text-xs text-slate-400">-</p>`}
+              </div>
+
+              ${isPip(s.session_type) && s.exit_criteria ? `
+              <div class="rounded-lg border border-emerald-200 bg-emerald-50/50 p-3 text-xs">
+                <span class="font-extrabold text-emerald-900 en">Exit Criteria:</span> ${esc(s.exit_criteria)}
+              </div>` : ''}
+
+              <div class="pt-3 border-t border-slate-200 space-y-2">
+                <label class="block text-xs font-bold text-slate-700">${state.lang === 'ar' ? 'ملاحظتك على الجلسة (Employee Note)' : 'Your Note'}</label>
+                <div class="flex flex-col sm:flex-row gap-2">
+                  <textarea rows="2" data-portal-note="${s.id}" class="input-ctrl text-xs resize-y flex-1" placeholder="${state.lang === 'ar' ? 'اكتب أي تحدي أو سؤال أو تحديث...' : 'Write a note, blocker, or update...'}">${esc(s.employee_feedback || '')}</textarea>
+                  <button type="button" data-portal-save-note="${s.id}" class="btn-accent !bg-emerald-600 hover:!bg-emerald-700 shrink-0 self-end">
+                    <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                    <span>${state.lang === 'ar' ? 'إرسال وتأكيد الاطلاع' : 'Send & Acknowledge'}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>`;
+      }).join('') : `<div class="card p-10 text-center text-sm text-slate-400">${state.lang === 'ar' ? 'لا توجد خطط أو جلسات مسجلة لك حالياً.' : 'No coaching plans assigned yet.'}</div>`;
+
+      document.getElementById('view-portal').innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 class="text-xl font-extrabold text-slate-900">${state.lang === 'ar' ? 'أهلاً' : 'Welcome'}, ${esc(ag?.name || '')} 👋</h1>
+            <p class="text-xs text-slate-500 mt-0.5">${state.lang === 'ar' ? 'هنا كل جلساتك وخطط العمل الخاصة بيك — تقدر تتابع تقدمك وتبعت ملاحظاتك للكوتش.' : 'Track all your personal Coaching plans, KPIs, and share updates with your coach.'}</p>
+          </div>
+          <span class="badge bg-slate-900 text-white ltr-val !py-1 !px-3">${esc(ag?.id || '')}</span>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="card border-t-4 border-t-blue-600 px-4 py-3">
+            <div class="text-[11px] font-semibold text-slate-500 en">Active Plans</div>
+            <div class="text-2xl font-extrabold text-blue-700 mt-0.5 ltr-val">${activeCount}</div>
+          </div>
+          <div class="card border-t-4 border-t-emerald-600 px-4 py-3">
+            <div class="text-[11px] font-semibold text-slate-500 en">Overall Progress</div>
+            <div class="text-2xl font-extrabold text-emerald-700 mt-0.5 ltr-val">${overallPct}%</div>
+          </div>
+          <div class="card border-t-4 border-t-indigo-600 px-4 py-3">
+            <div class="text-[11px] font-semibold text-slate-500 en">Ready for Review</div>
+            <div class="text-2xl font-extrabold text-indigo-700 mt-0.5 ltr-val">${reviewItems}</div>
+          </div>
+          <div class="card border-t-4 border-t-amber-500 px-4 py-3">
+            <div class="text-[11px] font-semibold text-slate-500 en">Next Check-in</div>
+            <div class="text-sm font-extrabold text-slate-900 mt-2 ltr-val">${nextCheckin}</div>
+          </div>
+        </div>
+
+        <div class="space-y-4">${cardsHtml}</div>
+      `;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // EVENTS
+    // =========================================================================
+    function bind() {
+      document.getElementById('btn-open-portal').addEventListener('click', () => {
+        if (!state.portalAgentId && state.agents[0]) state.portalAgentId = state.agents[0].id;
+        switchTab('portal');
+      });
+      document.getElementById('btn-exit-portal').addEventListener('click', () => switchTab('dashboard'));
+      document.getElementById('portal-agent-select').addEventListener('change', e => {
+        state.portalAgentId = e.target.value;
+        renderEmployeePortal();
+      });
+
+      document.getElementById('btn-lang').addEventListener('click', () => {
+        state.lang = state.lang === 'ar' ? 'en' : 'ar';
+        applyLang();
+      });
+
+      document.querySelectorAll('.nav-tab').forEach(b => b.addEventListener('click', () => {
+        if (b.dataset.tab === 'form' && !state.editingId) newSession();
+        else switchTab(b.dataset.tab);
+      }));
+
+      document.getElementById('btn-new-top').addEventListener('click', () => newSession());
+      document.getElementById('btn-cancel-edit').addEventListener('click', () => switchTab('dashboard'));
+      document.getElementById('btn-form-save').addEventListener('click', () => saveSession(false));
+      document.getElementById('btn-save-bottom').addEventListener('click', () => saveSession(false));
+      document.getElementById('btn-save-share').addEventListener('click', () => saveSession(true));
+      document.getElementById('btn-form-report').addEventListener('click', () => { syncForm(); openReport(state.draft.id); });
+      document.getElementById('btn-auto-plan').addEventListener('click', autoGeneratePlan);
+      document.getElementById('btn-gen-ms').addEventListener('click', generateMilestones);
+      document.getElementById('btn-refresh-crm').addEventListener('click', () => applyCrmAutoFill(state.draft.agent_id, true));
+
+      document.getElementById('f-search').addEventListener('input', renderDashboard);
+      document.getElementById('f-filter-type').addEventListener('change', renderDashboard);
+      document.getElementById('f-filter-status').addEventListener('change', renderDashboard);
+      document.getElementById('btn-filter-due').addEventListener('click', () => { state.dueOnly = !state.dueOnly; renderDashboard(); });
+
+      document.getElementById('btn-confirm-no').addEventListener('click', () => { state.confirmCb = null; document.getElementById('confirm-modal').classList.add('hidden'); });
+      document.getElementById('btn-confirm-yes').addEventListener('click', () => {
+        const cb = state.confirmCb; state.confirmCb = null;
+        document.getElementById('confirm-modal').classList.add('hidden');
+        if (cb) cb();
+      });
+
+      document.body.addEventListener('click', e => {
+        const ed = e.target.closest('[data-edit]');
+        if (ed) { openEdit(ed.dataset.edit); return; }
+        const rp = e.target.closest('[data-report]');
+        if (rp) { openReport(rp.dataset.report); return; }
+        const ds = e.target.closest('[data-del-ses]');
+        if (ds) {
+          askConfirm(state.lang === 'ar' ? 'هل تريد حذف هذه الجلسة؟' : 'Delete this session?', () => {
+            state.sessions = state.sessions.filter(s => s.id !== ds.dataset.delSes);
+            persist(); renderDashboard(); toast('تم حذف الجلسة');
+          });
+          return;
+        }
+        const stChip = e.target.closest('[data-str]');
+        if (stChip) {
+          const ta = document.getElementById('in-strengths');
+          const val = stChip.dataset.str;
+          ta.value = ta.value.trim() ? `${ta.value.trim()} • ${val}` : val;
+          state.draft.strengths = ta.value;
+          return;
+        }
+        const rc = e.target.closest('[data-rc]');
+        if (rc) {
+          const id = rc.dataset.rc;
+          const a = state.draft.root_causes || [];
+          state.draft.root_causes = a.includes(id) ? a.filter(x => x !== id) : [...a, id];
+          rc.classList.toggle('selected');
+          renderSuggestedActionChips();
+          return;
+        }
+        const sg = e.target.closest('[data-sug-idx]');
+        if (sg && state._currentSuggestions) {
+          const item = state._currentSuggestions[Number(sg.dataset.sugIdx)];
+          if (item) {
+            // Fill first empty row if available, otherwise append a new row
+            const empty = state.draft.action_items.find(x => !x.task.trim());
+            if (empty) {
+              empty.task = item.text;
+              empty.support = empty.support || item.sup;
+            } else {
+              state.draft.action_items.push({
+                id: 'sg-' + Date.now(),
+                task: item.text,
+                support: item.sup,
+                due: state.draft.next_checkin_date || isoOffset(7),
+                status: 'not_started'
+              });
+            }
+            renderActionRows();
+            toast(state.lang === 'ar' ? 'تمت إضافة الاقتراح للخطة ✓' : 'Suggestion added ✓', 'ok');
+          }
+          return;
+        }
+        const ad = e.target.closest('[data-adel]');
+        if (ad) { state.draft.action_items.splice(Number(ad.dataset.adel), 1); renderActionRows(); return; }
+        const tn = e.target.closest('[data-tone]');
+        if (tn) {
+          state.msgTone = tn.dataset.tone;
+          const s = getReportSession();
+          if (s) refreshCustomMessage(s);
+          return;
+        }
+        const ap = e.target.closest('[data-ag-portal]');
+        if (ap) { state.portalAgentId = ap.dataset.agPortal; switchTab('portal'); return; }
+        const pReady = e.target.closest('[data-portal-ready]');
+        if (pReady) {
+          const sid = pReady.dataset.portalReady;
+          const idx = Number(pReady.dataset.actIdx);
+          const s = state.sessions.find(x => x.id === sid);
+          if (s && s.action_items[idx]) {
+            s.action_items[idx].status = 'ready_for_review';
+            s.has_unread_note = true;
+            if (window.supabaseClient && typeof window.supabaseClient.rpc === 'function') {
+              try {
+                window.supabaseClient.rpc('mark_action_ready_for_review', {
+                  p_session_id: sid,
+                  p_action_id: s.action_items[idx].id
+                });
+              } catch (err) {}
+            }
+            persist();
+            renderEmployeePortal();
+            toast(state.lang === 'ar' ? 'تم إرسال البند لمراجعة الكوتش ✓' : 'Marked ready for review ✓', 'ok');
+          }
+          return;
+        }
+        const pNote = e.target.closest('[data-portal-save-note]');
+        if (pNote) {
+          const sid = pNote.dataset.portalSaveNote;
+          const s = state.sessions.find(x => x.id === sid);
+          const ta = document.querySelector(`[data-portal-note="${sid}"]`);
+          if (s && ta) {
+            const note = ta.value.trim();
+            s.employee_feedback = note;
+            s.ack_status = 'acknowledged';
+            s.ack_date = isoOffset(0);
+            s.has_unread_note = Boolean(note);
+            if (window.supabaseClient && typeof window.supabaseClient.rpc === 'function') {
+              try {
+                window.supabaseClient.rpc('submit_employee_feedback', {
+                  p_session_id: sid,
+                  p_feedback: note
+                });
+              } catch (err) {}
+            }
+            persist();
+            renderEmployeePortal();
+            toast(state.lang === 'ar' ? 'تم إرسال ملاحظتك وتأكيد الاطلاع ✓' : 'Note sent & acknowledged ✓', 'ok');
+          }
+          return;
+        }
+        const ah = e.target.closest('[data-ag-hist]');
+        if (ah) { state.selectedHistoryAgentId = ah.dataset.agHist; renderAgents(); return; }
+        const ae = e.target.closest('[data-ag-edit]');
+        if (ae) {
+          const ag = state.agents.find(x => x.id === ae.dataset.agEdit);
+          if (ag) openAgentModal(ag);
+          return;
+        }
+        const agd = e.target.closest('[data-ag-del]');
+        if (agd) {
+          const id = agd.dataset.agDel;
+          askConfirm(state.lang === 'ar' ? `حذف الموظف ${id}؟` : `Delete agent ${id}?`, () => {
+            state.agents = state.agents.filter(x => x.id !== id);
+            if (state.selectedHistoryAgentId === id) state.selectedHistoryAgentId = null;
+            persist(); renderAgents(); toast('تم حذف الموظف');
+          });
+        }
+      });
+
+      document.getElementById('in-type').addEventListener('change', e => {
+        state.draft.session_type = e.target.value;
+        const base = new Date((state.draft.session_date || isoOffset(0)) + 'T00:00:00');
+        base.setDate(base.getDate() + (TYPES[e.target.value]?.days || 7));
+        state.draft.next_checkin_date = base.toISOString().slice(0, 10);
+        document.getElementById('in-next').value = state.draft.next_checkin_date;
+        renderDefBanner();
+        const pip = isPip(e.target.value);
+        document.getElementById('pip-block').classList.toggle('hidden', !pip);
+        if (pip && !state.draft.milestones.length) generateMilestones();
+      });
+
+      document.getElementById('in-agent').addEventListener('change', e => {
+        state.draft.agent_id = e.target.value;
+        const ag = state.agents.find(a => a.id === e.target.value);
+        state.draft.agent_name = ag ? ag.name : '';
+        renderCarryover();
+        applyCrmAutoFill(e.target.value, true);
+      });
+
+      document.getElementById('in-status').addEventListener('change', e => state.draft.status = e.target.value);
+
+      document.getElementById('btn-carryover-import').addEventListener('click', () => {
+        let count = 0;
+        state.sessions.forEach(s => {
+          if (s.id === state.editingId || s.agent_id !== state.draft.agent_id) return;
+          (s.action_items || []).forEach(a => {
+            if (a.status !== 'done' && a.task) {
+              state.draft.action_items.push({ ...a, id: 'co-' + Date.now() + '-' + count, status: 'in_progress' });
+              count++;
+            }
+          });
+        });
+        renderActionRows();
+        document.getElementById('carryover-bar').classList.add('hidden');
+        toast(`تم استيراد ${count} بند ✓`, 'ok');
+      });
+
+      document.getElementById('kpi-tbody').addEventListener('input', e => {
+        if (e.target.dataset.kact !== undefined) {
+          state.draft.kpis[e.target.dataset.kact].actual = e.target.value;
+          state.draft.kpis[e.target.dataset.kact].source = 'manual';
+        }
+        if (e.target.dataset.ktgt !== undefined) state.draft.kpis[e.target.dataset.ktgt].target = e.target.value;
+      });
+      document.getElementById('kpi-tbody').addEventListener('change', () => {
+        renderKpiRows();
+        renderSuggestedActionChips();
+      });
+
+      document.getElementById('btn-add-action').addEventListener('click', () => {
+        state.draft.action_items.push({ id: 'a-' + Date.now(), task: '', support: '', due: state.draft.next_checkin_date || isoOffset(7), status: 'not_started' });
+        renderActionRows();
+      });
+
+      document.getElementById('actions-wrap').addEventListener('input', e => {
+        const t = e.target;
+        if (t.dataset.atask !== undefined) state.draft.action_items[t.dataset.atask].task = t.value;
+        if (t.dataset.asup !== undefined) state.draft.action_items[t.dataset.asup].support = t.value;
+        if (t.dataset.adue !== undefined) state.draft.action_items[t.dataset.adue].due = t.value;
+      });
+      document.getElementById('actions-wrap').addEventListener('change', e => {
+        if (e.target.dataset.ast !== undefined) state.draft.action_items[e.target.dataset.ast].status = e.target.value;
+      });
+
+      document.getElementById('ms-wrap').addEventListener('input', e => {
+        const t = e.target;
+        if (t.dataset.mlab !== undefined) state.draft.milestones[t.dataset.mlab].label = t.value;
+        if (t.dataset.mdat !== undefined) state.draft.milestones[t.dataset.mdat].date = t.value;
+        if (t.dataset.mnote !== undefined) state.draft.milestones[t.dataset.mnote].note = t.value;
+      });
+      document.getElementById('ms-wrap').addEventListener('change', e => {
+        if (e.target.dataset.mst !== undefined) state.draft.milestones[e.target.dataset.mst].status = e.target.value;
+      });
+
+      document.getElementById('btn-add-agent').addEventListener('click', () => openAgentModal(null));
+      document.getElementById('btn-ag-cancel').addEventListener('click', () => document.getElementById('agent-modal').classList.add('hidden'));
+      document.getElementById('btn-ag-save').addEventListener('click', () => {
+        const id = document.getElementById('ag-id').value.trim().toUpperCase();
+        const name = document.getElementById('ag-name').value.trim();
+        const role = document.getElementById('ag-role').value.trim() || 'Renewal Specialist';
+        if (!id || !name) { toast('أدخل الكود والاسم', 'err'); return; }
+        if (state.editingAgentOrigId) {
+          const ag = state.agents.find(x => x.id === state.editingAgentOrigId);
+          if (ag) {
+            const oldId = ag.id;
+            ag.id = id; ag.name = name; ag.role = role;
+            state.sessions.forEach(s => { if (s.agent_id === oldId) { s.agent_id = id; s.agent_name = name; } });
+          }
+          toast('تم تعديل بيانات الموظف ✓', 'ok');
+        } else {
+          if (state.agents.some(x => x.id === id)) { toast('الكود موجود بالفعل', 'err'); return; }
+          state.agents.push({ id, name, role });
+          toast('تمت إضافة الموظف ✓', 'ok');
+        }
+        persist();
+        document.getElementById('agent-modal').classList.add('hidden');
+        renderAgents();
+      });
+
+      document.getElementById('btn-clear-demo').addEventListener('click', () => {
+        askConfirm(state.lang === 'ar' ? 'هل تريد مسح جميع البيانات التجريبية للبدء من الصفر؟' : 'Clear all sample data?', () => {
+          state.agents = []; state.sessions = []; state.selectedHistoryAgentId = null;
+          persist(); renderAgents(); toast('تم تفريغ البيانات', 'ok');
+        });
+      });
+
+      document.getElementById('btn-rep-close').addEventListener('click', () => document.getElementById('report-modal').classList.add('hidden'));
+      document.getElementById('rep-lang').addEventListener('change', e => {
+        state.reportLang = e.target.value;
+        const s = getReportSession();
+        if (s) document.getElementById('report-capture').innerHTML = buildExecutiveReportHTML(s, state.reportLang);
+      });
+      document.getElementById('btn-rep-pdf').addEventListener('click', () => window.print());
+      document.getElementById('btn-rep-png').addEventListener('click', exportPNG);
+      document.getElementById('btn-rep-link').addEventListener('click', () => {
+        const s = getReportSession(); if (s) copyText(buildViewOnlyLink(s));
+      });
+      document.getElementById('btn-copy-msg').addEventListener('click', () => {
+        copyText(document.getElementById('rep-msg-text').value);
+      });
+      document.getElementById('btn-rep-preview').addEventListener('click', () => {
+        const s = getReportSession(); if (!s) return;
+        state.roSessionId = s.id;
+        document.getElementById('report-modal').classList.add('hidden');
+        switchTab('readonly');
+      });
+      document.getElementById('btn-exit-ro').addEventListener('click', () => {
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+        switchTab('dashboard');
+      });
+    }
+
+    function checkHash() {
+      const qs = new URLSearchParams(window.location.search || '');
+      const qSession = qs.get('session');
+      if (qSession) {
+        const match = state.sessions.find(x => x.id === qSession);
+        if (match) {
+          state.roSessionId = qSession;
+          switchTab('readonly');
+          return true;
+        }
+      }
+      const h = window.location.hash || '';
+      if (h.startsWith('#view=')) {
+        const p = new URLSearchParams(h.slice(1));
+        const raw = p.get('data');
+        if (raw) {
+          try {
+            const obj = JSON.parse(decodeURIComponent(escape(atob(raw))));
+            if (!state.sessions.some(x => x.id === obj.id)) state.sessions.unshift(obj);
+          } catch (e) {}
+        }
+        state.roSessionId = p.get('view');
+        switchTab('readonly');
+        return true;
+      }
+      return false;
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadData();
+      bind();
+      applyLang();
+      if (!checkHash()) switchTab('dashboard');
+    });
+  </script>
+</body>
+</html>
