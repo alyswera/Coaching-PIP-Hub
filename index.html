@@ -7,6 +7,7 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -214,6 +215,40 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
+  <!-- SUPABASE AUTH LOGIN GATE (Shown automatically when deployed with real Supabase keys) -->
+  <div id="auth-gate" class="hidden fixed inset-0 z-[100] bg-slate-100 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden">
+      <div style="background: linear-gradient(90deg, #0f172a 0%, #1e293b 100%);" class="px-6 py-5 text-white text-center relative">
+        <div class="h-1 w-full bg-blue-600 absolute top-0 left-0 right-0"></div>
+        <div class="w-10 h-10 rounded-xl bg-white/15 border border-white/25 mx-auto flex items-center justify-center font-extrabold text-sm en mb-2">51</div>
+        <h2 class="text-base font-bold en">Coaching &amp; PIP Hub</h2>
+        <p class="text-[11px] text-slate-300 mt-1">سجّل الدخول بنفس حساب منصة إدارة العملاء</p>
+      </div>
+      <form id="auth-login-form" class="p-6 space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1 en">Email</label>
+          <input id="auth-email" type="email" required dir="ltr" class="input-ctrl text-xs en" placeholder="name@company.com" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1 en">Password</label>
+          <input id="auth-password" type="password" required dir="ltr" class="input-ctrl text-xs en" placeholder="••••••••" />
+        </div>
+        <p id="auth-error" class="hidden text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
+        <button id="auth-submit-btn" type="submit" class="btn-accent w-full !py-2.5">
+          <span>تسجيل الدخول</span>
+        </button>
+      </form>
+      <div id="auth-denied-box" class="hidden p-6 text-center space-y-3">
+        <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-700 mx-auto flex items-center justify-center">
+          <i data-lucide="shield-x" class="w-5 h-5"></i>
+        </div>
+        <h3 class="text-sm font-bold text-slate-900">غير مصرح لك بالوصول</h3>
+        <p class="text-xs text-slate-600 leading-relaxed">حسابك غير مسجل في جدول الصلاحيات (`coaching_agents`). تواصل مع الـ Admin لإضافتك.</p>
+        <button id="btn-denied-logout" class="btn-secondary w-full text-xs">تسجيل الخروج</button>
+      </div>
+    </div>
+  </div>
+
   <!-- CLEAN SINGLE-ROW HEADER (Fixed RTL for visual stability) -->
   <header class="no-print sticky top-0 z-40 bg-white border-b border-slate-200 shadow-sm">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
@@ -243,6 +278,7 @@
           <span class="hidden sm:inline" data-i18n="nav_portal">صفحة الموظف</span>
         </button>
         <button id="btn-lang" class="btn-secondary !px-2.5 !py-1 text-xs font-bold en">EN</button>
+        <button id="btn-logout" class="hidden btn-secondary !px-2.5 !py-1 text-xs hover:!border-rose-300 hover:!text-rose-600" title="Sign Out"><i data-lucide="log-out" class="w-3.5 h-3.5"></i></button>
       </div>
     </div>
   </header>
@@ -641,6 +677,29 @@
   <div id="toast-wrap"></div>
 
   <script>
+    // =========================================================================
+    // SUPABASE CONFIGURATION — Paste your SAME CRM project URL & Anon Key here
+    // =========================================================================
+    const SUPABASE_URL = 'https://YOUR_PROJECT_REF.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_-9cYCHmUIpt40i9VEhBj7Q_R1dVZtQE';
+    const IS_SUPABASE_CONFIGURED =
+      SUPABASE_URL.startsWith('https://') &&
+      !SUPABASE_URL.includes('YOUR_PROJECT_REF') &&
+      SUPABASE_ANON_KEY.length > 20 &&
+      !SUPABASE_ANON_KEY.includes('YOUR_SUPABASE_ANON_KEY');
+
+    let sb = null;
+    if (IS_SUPABASE_CONFIGURED && window.supabase && typeof window.supabase.createClient === 'function') {
+      sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      window.supabaseClient = sb;
+    }
+
+    const authState = {
+      user: null,
+      profile: null, // { agent_id, full_name, role, is_admin }
+      isAdmin: true  // Defaults to true ONLY in local preview before Supabase keys are set
+    };
+
     const STORAGE_KEY = '51talk_coaching_exec_v4';
 
     const I18N = {
@@ -1128,6 +1187,9 @@
     }
 
     function switchTab(name) {
+      if (IS_SUPABASE_CONFIGURED && !authState.isAdmin && name !== 'portal' && name !== 'readonly') {
+        name = 'portal';
+      }
       state.tab = name;
       ['dashboard', 'form', 'agents', 'portal', 'readonly'].forEach(v => {
         document.getElementById('view-' + v).classList.toggle('hidden', v !== name);
@@ -1136,7 +1198,7 @@
       document.getElementById('main-nav').classList.toggle('hidden', isEmpMode);
       document.getElementById('btn-open-portal').classList.toggle('hidden', isEmpMode);
       document.getElementById('readonly-banner').classList.toggle('hidden', name !== 'readonly');
-      document.getElementById('portal-banner').classList.toggle('hidden', name !== 'portal');
+      document.getElementById('portal-banner').classList.toggle('hidden', name !== 'portal' || (IS_SUPABASE_CONFIGURED && !authState.isAdmin));
       document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
       renderActive();
     }
@@ -1555,6 +1617,33 @@
       const idx = state.sessions.findIndex(s => s.id === clean.id);
       if (idx >= 0) state.sessions[idx] = clean; else state.sessions.unshift(clean);
       persist();
+      if (sb) {
+        sb.from('coaching_sessions').upsert({
+          id: clean.id,
+          agent_id: clean.agent_id,
+          agent_name: clean.agent_name,
+          coach_name: clean.coach_name || 'Team Leader',
+          session_type: clean.session_type,
+          status: clean.status,
+          session_date: clean.session_date,
+          next_checkin_date: clean.next_checkin_date || null,
+          title: clean.title,
+          strengths: clean.strengths,
+          root_causes: clean.root_causes || [],
+          kpis: clean.kpis || [],
+          action_items: clean.action_items || [],
+          milestones: clean.milestones || [],
+          exit_criteria: clean.exit_criteria,
+          consequences: clean.consequences,
+          employee_feedback: clean.employee_feedback,
+          has_unread_note: Boolean(clean.has_unread_note),
+          ack_status: clean.ack_status,
+          ack_date: clean.ack_date || null,
+          updated_at: new Date().toISOString()
+        }).then(({ error }) => {
+          if (error) toast('خطأ في الحفظ على Supabase: ' + error.message, 'err');
+        });
+      }
       state.editingId = clean.id;
       toast('تم الحفظ بنجاح ✓', 'ok');
       if (openRep) openReport(clean.id); else switchTab('dashboard');
@@ -2132,7 +2221,9 @@
         const ds = e.target.closest('[data-del-ses]');
         if (ds) {
           askConfirm(state.lang === 'ar' ? 'هل تريد حذف هذه الجلسة؟' : 'Delete this session?', () => {
-            state.sessions = state.sessions.filter(s => s.id !== ds.dataset.delSes);
+            const delId = ds.dataset.delSes;
+            state.sessions = state.sessions.filter(s => s.id !== delId);
+            if (sb) sb.from('coaching_sessions').delete().eq('id', delId).then(() => {});
             persist(); renderDashboard(); toast('تم حذف الجلسة');
           });
           return;
@@ -2248,6 +2339,7 @@
           const id = agd.dataset.agDel;
           askConfirm(state.lang === 'ar' ? `حذف الموظف ${id}؟` : `Delete agent ${id}?`, () => {
             state.agents = state.agents.filter(x => x.id !== id);
+            if (sb) sb.from('coaching_agents').delete().eq('agent_id', id).then(() => {});
             if (state.selectedHistoryAgentId === id) state.selectedHistoryAgentId = null;
             persist(); renderAgents(); toast('تم حذف الموظف');
           });
@@ -2349,6 +2441,11 @@
           state.agents.push({ id, name, role });
           toast('تمت إضافة الموظف ✓', 'ok');
         }
+        if (sb) {
+          sb.from('coaching_agents').upsert({ agent_id: id, full_name: name, role }).then(({ error }) => {
+            if (error) toast('خطأ في Supabase: ' + error.message, 'err');
+          });
+        }
         persist();
         document.getElementById('agent-modal').classList.add('hidden');
         renderAgents();
@@ -2415,11 +2512,120 @@
       return false;
     }
 
-    window.addEventListener('DOMContentLoaded', () => {
-      loadData();
+    function showAuthLogin(errorMsg = '') {
+      const gate = document.getElementById('auth-gate');
+      gate.classList.remove('hidden');
+      document.getElementById('auth-login-form').classList.remove('hidden');
+      document.getElementById('auth-denied-box').classList.add('hidden');
+      const errEl = document.getElementById('auth-error');
+      if (errorMsg) {
+        errEl.textContent = errorMsg;
+        errEl.classList.remove('hidden');
+      } else {
+        errEl.classList.add('hidden');
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function showAuthDenied() {
+      const gate = document.getElementById('auth-gate');
+      gate.classList.remove('hidden');
+      document.getElementById('auth-login-form').classList.add('hidden');
+      document.getElementById('auth-denied-box').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    async function loadSupabaseDataForUser(user) {
+      authState.user = user;
+      const { data: profile, error: pErr } = await sb
+        .from('coaching_agents')
+        .select('*')
+        .eq('auth_user_id', user.id)
+        .maybeSingle();
+
+      if (pErr || !profile) {
+        showAuthDenied();
+        return false;
+      }
+
+      authState.profile = profile;
+      authState.isAdmin = Boolean(profile.is_admin);
+
+      // Load agents & sessions (RLS automatically restricts non-admins to their own rows!)
+      const [agRes, sesRes] = await Promise.all([
+        sb.from('coaching_agents').select('agent_id, full_name, role'),
+        sb.from('coaching_sessions').select('*').order('session_date', { ascending: false })
+      ]);
+
+      state.agents = (agRes.data || []).map(a => ({ id: a.agent_id, name: a.full_name, role: a.role }));
+      state.sessions = sesRes.data || [];
+
+      document.getElementById('auth-gate').classList.add('hidden');
+      document.getElementById('btn-logout').classList.remove('hidden');
+
+      const qs = new URLSearchParams(window.location.search || '');
+      const qSession = qs.get('session');
+
+      if (!authState.isAdmin) {
+        state.portalAgentId = profile.agent_id;
+        switchTab('portal');
+      } else if (qSession && state.sessions.some(s => s.id === qSession)) {
+        openEdit(qSession);
+      } else {
+        switchTab('dashboard');
+      }
+      return true;
+    }
+
+    function bindAuthEvents() {
+      const form = document.getElementById('auth-login-form');
+      if (form) {
+        form.addEventListener('submit', async e => {
+          e.preventDefault();
+          if (!sb) return;
+          const btn = document.getElementById('auth-submit-btn');
+          btn.disabled = true;
+          const email = document.getElementById('auth-email').value.trim();
+          const password = document.getElementById('auth-password').value;
+          const { data, error } = await sb.auth.signInWithPassword({ email, password });
+          btn.disabled = false;
+          if (error || !data.user) {
+            showAuthLogin(error ? error.message : 'فشل تسجيل الدخول');
+            return;
+          }
+          await loadSupabaseDataForUser(data.user);
+        });
+      }
+      const doLogout = async () => {
+        if (sb) await sb.auth.signOut();
+        authState.user = null;
+        authState.profile = null;
+        state.agents = [];
+        state.sessions = [];
+        document.getElementById('btn-logout').classList.add('hidden');
+        showAuthLogin('');
+      };
+      document.getElementById('btn-logout')?.addEventListener('click', doLogout);
+      document.getElementById('btn-denied-logout')?.addEventListener('click', doLogout);
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
       bind();
-      applyLang();
-      if (!checkHash()) switchTab('dashboard');
+      bindAuthEvents();
+      if (IS_SUPABASE_CONFIGURED && sb) {
+        applyLang();
+        const { data } = await sb.auth.getSession();
+        if (data?.session?.user) {
+          await loadSupabaseDataForUser(data.session.user);
+        } else {
+          showAuthLogin('');
+        }
+      } else {
+        // Preview mode (before pasting Supabase URL & Anon Key)
+        loadData();
+        applyLang();
+        if (!checkHash()) switchTab('dashboard');
+      }
     });
   </script>
 </body>
