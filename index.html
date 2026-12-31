@@ -557,6 +557,10 @@
           <p class="text-xs text-slate-500 mt-0.5" data-i18n="agents_sub">ضيف الموظفين بنفس الـ Agent ID بتاع منصة العملاء عشان الداتا تسمّع تلقائي.</p>
         </div>
         <div class="flex items-center gap-2">
+          <button id="btn-sync-crm" class="btn-secondary text-xs" type="button">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span class="en">Sync from CRM</span>
+          </button>
           <button id="btn-clear-demo" class="btn-secondary text-xs hover:!border-rose-300 hover:!text-rose-600" data-i18n="clear_demo">تفريغ البيانات التجريبية</button>
           <button id="btn-add-agent" class="btn-accent text-xs">
             <i data-lucide="user-plus" class="w-4 h-4"></i>
@@ -1396,7 +1400,7 @@
       const inAg = document.getElementById('in-agent');
       const coachable = getCoachableAgents();
       inAg.innerHTML = coachable.length
-        ? coachable.map(a => `<option value="${esc(a.id)}">${esc(a.name)} (${esc(a.id)})</option>`).join('')
+        ? coachable.map(a => `<option value="${esc(a.id)}">${esc(formatAgentLabel(a))}</option>`).join('')
         : `<option value="">${state.lang === 'ar' ? 'أضف موظفاً أولاً' : 'Add an agent first'}</option>`;
       if (d.agent_id && coachable.some(a => sameAgentId(a.id, d.agent_id))) {
         const match = coachable.find(a => sameAgentId(a.id, d.agent_id));
@@ -2029,7 +2033,7 @@
       const matchedAg = portalAgents.find(a => sameAgentId(a.id, state.portalAgentId)) || portalAgents[0];
       state.portalAgentId = matchedAg.id;
       sel.innerHTML = portalAgents.map(a =>
-        `<option value="${esc(a.id)}" class="text-slate-900" ${sameAgentId(a.id, state.portalAgentId) ? 'selected' : ''}>${esc(a.name)} (${esc(a.id)})</option>`
+        `<option value="${esc(a.id)}" class="text-slate-900" ${sameAgentId(a.id, state.portalAgentId) ? 'selected' : ''}>${esc(formatAgentLabel(a))}</option>`
       ).join('');
 
       const ag = matchedAg;
@@ -2467,6 +2471,22 @@
         renderAgents();
       });
 
+      document.getElementById('btn-sync-crm')?.addEventListener('click', async () => {
+        if (!IS_SUPABASE_CONFIGURED || !sb || !authState.isAdmin) {
+          toast(state.lang === 'ar' ? 'المزامنة التلقائية تعمل على حساب Admin/Owner فقط' : 'Sync is available for Admin/Owner only');
+          return;
+        }
+        const btn = document.getElementById('btn-sync-crm');
+        if (btn) btn.disabled = true;
+        await syncAgentsFromCRM(true);
+        const { data } = await sb.from('coaching_agents').select('agent_id, full_name, role, is_admin');
+        if (Array.isArray(data)) {
+          state.agents = data.map(a => ({ id: a.agent_id, name: a.full_name, role: a.role, is_admin: a.is_admin === true }));
+          renderAgents();
+          renderForm();
+        }
+        if (btn) btn.disabled = false;
+      });
       document.getElementById('btn-clear-demo').addEventListener('click', () => {
         askConfirm(state.lang === 'ar' ? 'هل تريد مسح جميع البيانات التجريبية للبدء من الصفر؟' : 'Clear all sample data?', () => {
           state.agents = []; state.sessions = []; state.selectedHistoryAgentId = null;
@@ -2571,6 +2591,68 @@
       );
     }
 
+    function formatAgentLabel(a) {
+      if (!a) return '';
+      const raw = String(a.name || '').trim();
+      if (raw && !raw.includes('@')) return raw;
+      if (raw.includes('@')) {
+        return raw.split('@')[0].replace(/[._-]+/g, ' ').replace(/\w/g, c => c.toUpperCase());
+      }
+      return String(a.id || '').trim();
+    }
+
+    async function syncAgentsFromCRM(showFeedback = false) {
+      if (!IS_SUPABASE_CONFIGURED || !sb || !authState.isAdmin) return 0;
+      let synced = 0;
+      // 1) Preferred: server-side SQL RPC (syncs from CRM tables + links auth_user_id automatically)
+      try {
+        const { data, error } = await sb.rpc('sync_coaching_agents_from_crm');
+        if (!error) {
+          synced = Number(data) || 0;
+          if (showFeedback) {
+            toast(state.lang === 'ar'
+              ? (synced > 0 ? `تمت مزامنة ${synced} موظف من منصة العملاء` : 'القائمة محدّثة بالفعل من منصة العملاء')
+              : (synced > 0 ? `Synced ${synced} agents from CRM` : 'Agents list is already up to date'));
+          }
+          return synced;
+        }
+      } catch (e) {}
+
+      // 2) Safe fallback: read common CRM tables directly if RPC isn't installed yet
+      for (const tbl of ['profiles', 'users', 'user_roles']) {
+        try {
+          const { data: rows, error } = await sb.from(tbl).select('*').limit(500);
+          if (error || !Array.isArray(rows) || !rows.length) continue;
+          const upserts = [];
+          for (const r of rows) {
+            const roleVal = r.role || r.user_role || 'Agent';
+            if (isPrivilegedRole(roleVal) || r.is_admin === true || r.is_owner === true) continue;
+            const agId = r.agent_id || r.employee_id || r.code || (r.email ? String(r.email).split('@')[0].toUpperCase() : null);
+            const agName = r.full_name || r.display_name || r.name || (r.email ? String(r.email).split('@')[0].replace(/[._-]+/g, ' ') : agId);
+            if (!agId) continue;
+            upserts.push({
+              agent_id: String(agId).trim(),
+              full_name: String(agName).trim(),
+              role: String(roleVal).trim(),
+              auth_user_id: r.auth_user_id || r.user_id || r.id || null,
+              is_admin: false
+            });
+          }
+          if (upserts.length) {
+            const { error: upErr } = await sb.from('coaching_agents').upsert(upserts, { onConflict: 'agent_id', ignoreDuplicates: true });
+            if (!upErr) synced += upserts.length;
+          }
+          if (upserts.length) break;
+        } catch (e) {}
+      }
+      if (showFeedback) {
+        toast(state.lang === 'ar'
+          ? (synced > 0 ? `تمت مزامنة ${synced} موظف من منصة العملاء` : 'القائمة محدّثة بالفعل')
+          : (synced > 0 ? `Synced ${synced} agents from CRM` : 'Already up to date'));
+      }
+      return synced;
+    }
+
     function revealAppShell() {
       document.getElementById('auth-splash')?.classList.add('hidden');
       document.getElementById('auth-gate')?.classList.add('hidden');
@@ -2629,6 +2711,11 @@
         role: isMetaAdmin ? (user.user_metadata?.role || user.app_metadata?.role || 'Admin') : 'Employee',
         is_admin: authState.isAdmin
       };
+
+      // Auto-sync employees from CRM tables for Admin/Owner before loading list
+      if (authState.isAdmin) {
+        await syncAgentsFromCRM(false);
+      }
 
       // Load agents & sessions (RLS automatically restricts non-admins to their own rows!)
       const [agRes, sesRes] = await Promise.all([
