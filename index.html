@@ -2018,9 +2018,10 @@
       ).join('');
 
       const ag = state.agents.find(a => a.id === state.portalAgentId);
-      const mySessions = state.sessions
-        .filter(s => s.agent_id === state.portalAgentId)
-        .sort((a, b) => (b.session_date || '').localeCompare(a.session_date || ''));
+      const mySessions = (IS_SUPABASE_CONFIGURED && !authState.isAdmin
+        ? state.sessions
+        : state.sessions.filter(s => s.agent_id === state.portalAgentId)
+      ).sort((a, b) => (b.session_date || '').localeCompare(a.session_date || ''));
 
       const activeCount = mySessions.filter(s => s.status !== 'completed').length;
       const totalItems = mySessions.reduce((sum, s) => sum + (s.action_items || []).length, 0);
@@ -2535,21 +2536,35 @@
       if (window.lucide) lucide.createIcons();
     }
 
+    function isPrivilegedRole(val) {
+      const r = String(val || '').trim().toLowerCase();
+      return ['admin', 'owner', 'super_admin', 'superadmin', 'manager'].includes(r);
+    }
+
     async function loadSupabaseDataForUser(user) {
       authState.user = user;
-      const { data: profile, error: pErr } = await sb
+
+      // 1) Check coaching_agents row
+      const { data: profile } = await sb
         .from('coaching_agents')
         .select('*')
         .eq('auth_user_id', user.id)
         .maybeSingle();
 
-      if (pErr || !profile) {
-        showAuthDenied();
-        return false;
-      }
+      // 2) Check admin/owner across coaching_agents + Supabase Auth metadata
+      const isMetaAdmin =
+        isPrivilegedRole(user.user_metadata?.role) ||
+        isPrivilegedRole(user.app_metadata?.role) ||
+        user.app_metadata?.is_admin === true;
+      const isTableAdmin = Boolean(profile && (profile.is_admin === true || isPrivilegedRole(profile.role)));
 
-      authState.profile = profile;
-      authState.isAdmin = Boolean(profile.is_admin);
+      authState.isAdmin = isTableAdmin || isMetaAdmin;
+      authState.profile = profile || {
+        agent_id: user.user_metadata?.agent_id || user.email?.split('@')[0] || 'EMPLOYEE',
+        full_name: user.user_metadata?.full_name || user.email?.split('@')[0] || 'Employee',
+        role: isMetaAdmin ? (user.user_metadata?.role || user.app_metadata?.role || 'Admin') : 'Employee',
+        is_admin: authState.isAdmin
+      };
 
       // Load agents & sessions (RLS automatically restricts non-admins to their own rows!)
       const [agRes, sesRes] = await Promise.all([
@@ -2567,7 +2582,11 @@
       const qSession = qs.get('session');
 
       if (!authState.isAdmin) {
-        state.portalAgentId = profile.agent_id;
+        // Ensure employee sees their own portal — even with 0 sessions (empty state)
+        state.portalAgentId = authState.profile.agent_id;
+        if (!state.agents.some(a => a.id === state.portalAgentId)) {
+          state.agents = [{ id: state.portalAgentId, name: authState.profile.full_name, role: authState.profile.role }];
+        }
         switchTab('portal');
       } else if (qSession && state.sessions.some(s => s.id === qSession)) {
         openEdit(qSession);
@@ -2620,8 +2639,14 @@
         } else {
           showAuthLogin('');
         }
+      } else if (window.location.hostname.includes('github.io')) {
+        // Fail closed on live GitHub Pages: NEVER expose dashboard or sample data without Supabase URL!
+        applyLang();
+        showAuthLogin('يرجى إضافة SUPABASE_URL (Project URL) في أعلى ملف الموقع لتفعيل تسجيل الدخول وربط الصلاحيات.');
+        const btn = document.getElementById('auth-submit-btn');
+        if (btn) btn.disabled = true;
       } else {
-        // Preview mode (before pasting Supabase URL & Anon Key)
+        // Local / Canvas preview mode only
         loadData();
         applyLang();
         if (!checkHash()) switchTab('dashboard');
