@@ -340,6 +340,7 @@
             <input id="f-search" type="text" class="input-ctrl !w-48 sm:!w-60 !py-1.5 text-xs" placeholder="بحث بالاسم أو الكود..." />
             <select id="f-filter-type" class="input-ctrl !w-auto !py-1.5 text-xs"></select>
             <select id="f-filter-status" class="input-ctrl !w-auto !py-1.5 text-xs"></select>
+            <select id="f-filter-coach" class="input-ctrl !w-auto !py-1.5 text-xs"></select>
             <button id="btn-filter-due" class="chip !py-1.5">
               <i data-lucide="clock" class="w-3.5 h-3.5"></i>
               <span data-i18n="due_only">المتأخر والقريب</span>
@@ -355,6 +356,7 @@
                 <th class="px-4 py-2.5 text-start font-semibold" data-i18n="col_agent">الموظف</th>
                 <th class="px-4 py-2.5 text-start font-semibold" data-i18n="col_type">النوع</th>
                 <th class="px-4 py-2.5 text-start font-semibold" data-i18n="col_title">التركيز</th>
+                <th class="px-4 py-2.5 text-start font-semibold"><span class="en">Coach</span></th>
                 <th class="px-4 py-2.5 text-start font-semibold" data-i18n="col_progress">الإنجاز</th>
                 <th class="px-4 py-2.5 text-start font-semibold"><span class="en">Check-in</span></th>
                 <th class="px-4 py-2.5 text-start font-semibold" data-i18n="col_status">الحالة</th>
@@ -451,11 +453,12 @@
           <table class="w-full table-fixed text-xs border-collapse">
             <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
               <tr>
-                <th class="px-3 py-2.5 text-start font-semibold w-[36%]"><span class="en">KPI</span></th>
-                <th class="px-2 py-2.5 text-center font-semibold w-[16%]"><span class="en">Source</span></th>
-                <th class="px-2 py-2.5 text-center font-semibold w-[16%]"><span class="en">Actual</span></th>
-                <th class="px-2 py-2.5 text-center font-semibold w-[16%]"><span class="en">Target</span></th>
-                <th class="px-2 py-2.5 text-center font-semibold w-[16%]"><span class="en">Gap</span></th>
+                <th class="px-3 py-2.5 text-start font-semibold w-[30%]"><span class="en">KPI</span></th>
+                <th class="px-2 py-2.5 text-center font-semibold w-[13%]"><span class="en">Source</span></th>
+                <th class="px-2 py-2.5 text-center font-semibold w-[14%]"><span class="en">Actual</span></th>
+                <th class="px-2 py-2.5 text-center font-semibold w-[13%]"><span class="en">Target</span></th>
+                <th class="px-2 py-2.5 text-center font-semibold w-[14%]"><span class="en">Gap</span></th>
+                <th class="px-2 py-2.5 text-center font-semibold w-[16%]"><span class="en">Prev / Δ</span></th>
               </tr>
             </thead>
             <tbody id="kpi-tbody" class="divide-y divide-slate-100"></tbody>
@@ -538,12 +541,16 @@
 
         <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
           <button id="btn-cancel-edit" class="btn-secondary" data-i18n="cancel">إلغاء</button>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             <button id="btn-save-share" class="btn-secondary !border-emerald-300 !text-emerald-700 hover:!bg-emerald-50">
               <i data-lucide="share-2" class="w-4 h-4"></i>
               <span data-i18n="save_share">حفظ ومشاركة</span>
             </button>
-            <button id="btn-save-bottom" class="btn-accent" data-i18n="btn_save">حفظ الجلسة</button>
+            <button id="btn-save-new" class="btn-secondary !border-blue-300 !text-blue-700 hover:!bg-blue-50">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              <span data-i18n="save_new">حفظ وجلسة جديدة</span>
+            </button>
+            <button id="btn-save-bottom" class="btn-accent" data-i18n="save_back">حفظ والرجوع للرئيسية</button>
           </div>
         </div>
       </div>
@@ -760,6 +767,8 @@
         lbl_ack: 'حالة الإقرار',
         cancel: 'إلغاء',
         save_share: 'حفظ ومشاركة',
+        save_new: 'حفظ وجلسة جديدة',
+        save_back: 'حفظ والرجوع للرئيسية',
         agents_title: 'سجل الموظفين (Agents)',
         agents_sub: 'ضيف الموظفين بنفس الـ Agent ID بتاع منصة العملاء عشان الداتا تسمّع تلقائي.',
         clear_demo: 'تفريغ البيانات التجريبية',
@@ -814,6 +823,8 @@
         lbl_ack: 'Sign-off Status',
         cancel: 'Cancel',
         save_share: 'Save & Share',
+        save_new: 'Save & New',
+        save_back: 'Save & Back',
         agents_title: 'Agents Directory',
         agents_sub: 'Use the exact CRM Agent ID so KPIs auto-sync from Supabase.',
         clear_demo: 'Clear Sample Data',
@@ -1128,42 +1139,149 @@
     }
 
     // CRM Auto-Pull Adapter for ALL 6 KPIs (Cash, Consumption, Fixed, Club, M2 Upgrade, Call QA)
+    function normalizeAgentKey(v) {
+      return String(v || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    }
+
+    function agentRowMatches(rowAgentName, agentId, agentDisplayName) {
+      const target = normalizeAgentKey(rowAgentName);
+      if (!target) return false;
+      const candId = normalizeAgentKey(agentId);
+      const candName = normalizeAgentKey(agentDisplayName);
+      if (candId && target === candId) return true;
+      if (candName && target === candName) return true;
+      // Match stripped prefix (e.g. EGCC-ALYSWERA <-> alyswera)
+      const strip = x => x.replace(/^(egss|egcc|admin)[-_\s]+/i, '');
+      if (candId && strip(target) && strip(target) === strip(candId)) return true;
+      return false;
+    }
+
+    function getCurrentCcThreshold() {
+      const day = new Date().getDate();
+      if (day <= 10) return 4;
+      if (day <= 20) return 8;
+      return 12;
+    }
+
     async function fetchCrmMetricsForAgent(agentId) {
       if (!agentId) return null;
-      if (window.supabaseClient && typeof window.supabaseClient.from === 'function') {
+      const agObj = state.agents.find(a => sameAgentId(a.id, agentId));
+      const agName = agObj?.name || '';
+      const client = (typeof sb !== 'undefined' && sb) ? sb : (window.supabaseClient || null);
+
+      if (client) {
         try {
-          const { data: perf } = await window.supabaseClient
-            .from('agent_kpi_summary')
-            .select('*')
-            .eq('agent_id', agentId)
-            .maybeSingle();
-          if (perf) {
-            return {
-              cash: perf.cash_pct ?? '',
-              consumption: perf.consumption_pct ?? '',
-              fixed: perf.fixed_teacher_pct ?? '',
-              club: perf.english_club_pct ?? '',
-              m2_upgrade: perf.m2_upgrade_pct ?? '',
-              call_qa: perf.call_qa_pct ?? ''
-            };
+          const [cashRes, snapRes, ccRes, ftRes, ecRes, evalRes] = await Promise.allSettled([
+            client.from('app_settings').select('value').eq('key', 'cash_achievement').maybeSingle(),
+            client.from('app_settings').select('value').eq('key', 'team_ranking_snapshot').maybeSingle(),
+            client.from('kpi_class_consumption').select('agent_name, end_classes_num'),
+            client.from('kpi_fixed_teacher').select('agent_name, is_fixed'),
+            client.from('kpi_english_club').select('agent_name, completed_classes'),
+            client.from('call_evaluations').select('agent_name, score')
+          ]);
+
+          const out = {};
+
+          // Cash Target (%) & M2 Upgrade Rate (%) from app_settings -> cash_achievement
+          if (cashRes.status === 'fulfilled' && Array.isArray(cashRes.value?.data?.value)) {
+            const cashRow = cashRes.value.data.value.find(r => agentRowMatches(r.agent_name, agentId, agName));
+            if (cashRow) {
+              const tgt = Number(cashRow.target || 0);
+              const ach = Number(cashRow.achieved || 0);
+              if (tgt > 0) out.cash = Number(((ach / tgt) * 100).toFixed(1));
+              if (cashRow.upgrade_rate !== undefined && cashRow.upgrade_rate !== null && cashRow.upgrade_rate !== '') {
+                out.m2_upgrade = Number(Number(cashRow.upgrade_rate).toFixed(1));
+              }
+            }
           }
-          const { data } = await window.supabaseClient
-            .from('Student_Detail')
-            .select('*')
-            .eq('agent_id', agentId);
-          if (Array.isArray(data) && data.length) {
-            const cElig = data.filter(r => Number(r.credits_start || 0) >= 12);
-            const fElig = data.filter(r => Number(r.credits_start || 0) > 0);
-            const clubElig = data.filter(r => r.club_eligible === true);
-            return {
-              consumption: cElig.length ? Math.round((cElig.filter(r => Number(r.classes_month || 0) >= 12).length / cElig.length) * 100) : '',
-              fixed: fElig.length ? Math.round((fElig.filter(r => r.has_fixed_teacher).length / fElig.length) * 100) : '',
-              club: clubElig.length ? Math.round((clubElig.filter(r => r.has_club).length / clubElig.length) * 100) : ''
-            };
+
+          // Class Consumption (%) from kpi_class_consumption (auto day-of-month threshold)
+          if (ccRes.status === 'fulfilled' && Array.isArray(ccRes.value?.data)) {
+            const thr = getCurrentCcThreshold();
+            const rows = ccRes.value.data.filter(r => agentRowMatches(r.agent_name, agentId, agName));
+            if (rows.length) {
+              const met = rows.filter(r => Number(r.end_classes_num || 0) >= thr).length;
+              out.consumption = Number(((met / rows.length) * 100).toFixed(1));
+            }
           }
+
+          // Fixed Teacher (%) from kpi_fixed_teacher (is_fixed = 1)
+          if (ftRes.status === 'fulfilled' && Array.isArray(ftRes.value?.data)) {
+            const rows = ftRes.value.data.filter(r => agentRowMatches(r.agent_name, agentId, agName));
+            if (rows.length) {
+              const met = rows.filter(r => Number(r.is_fixed) === 1 || r.is_fixed === true).length;
+              out.fixed = Number(((met / rows.length) * 100).toFixed(1));
+            }
+          }
+
+          // English Club (%) from kpi_english_club (completed_classes >= 1)
+          if (ecRes.status === 'fulfilled' && Array.isArray(ecRes.value?.data)) {
+            const rows = ecRes.value.data.filter(r => agentRowMatches(r.agent_name, agentId, agName));
+            if (rows.length) {
+              const met = rows.filter(r => Number(r.completed_classes || 0) >= 1).length;
+              out.club = Number(((met / rows.length) * 100).toFixed(1));
+            }
+          }
+
+          // Call QA Score (%) average from call_evaluations
+          if (evalRes.status === 'fulfilled' && Array.isArray(evalRes.value?.data)) {
+            const rows = evalRes.value.data.filter(r => agentRowMatches(r.agent_name, agentId, agName) && r.score !== null && r.score !== '' && !isNaN(Number(r.score)));
+            if (rows.length) {
+              const sum = rows.reduce((a, r) => a + Number(r.score), 0);
+              out.call_qa = Number((sum / rows.length).toFixed(1));
+            }
+          }
+
+          // Fallback any missing metric from team_ranking_snapshot
+          if (snapRes.status === 'fulfilled' && Array.isArray(snapRes.value?.data?.value)) {
+            const sr = snapRes.value.data.value.find(r => agentRowMatches(r.agent_name, agentId, agName));
+            if (sr) {
+              if (out.cash === undefined && sr.cash_pct !== undefined) out.cash = Number(Number(sr.cash_pct).toFixed(1));
+              if (out.m2_upgrade === undefined && sr.upgrade_rate !== undefined) out.m2_upgrade = Number(Number(sr.upgrade_rate).toFixed(1));
+              if (out.consumption === undefined && sr.cc_pct !== undefined) out.consumption = Number(Number(sr.cc_pct).toFixed(1));
+              if (out.fixed === undefined && sr.ft_pct !== undefined) out.fixed = Number(Number(sr.ft_pct).toFixed(1));
+              if (out.club === undefined && sr.ec_pct !== undefined) out.club = Number(Number(sr.ec_pct).toFixed(1));
+            }
+          }
+
+          if (Object.keys(out).length) return out;
+          return null;
         } catch (e) {}
       }
       return DEMO_CRM_METRICS[agentId] || null;
+    }
+
+    async function syncCoachingPipSummary() {
+      if (!sb || !authState.isAdmin) return;
+      try {
+        const openSessions = state.sessions.filter(s => s.status !== 'completed');
+        const dueSoon = openSessions.filter(s => {
+          const d = daysUntil(s.next_checkin_date);
+          return d !== null && d <= 7;
+        }).length;
+        const by_agent = {};
+        const todayIso = isoOffset(0);
+        openSessions.forEach(s => {
+          const isNew = s.ack_status === 'pending' || s.session_date === todayIso;
+          const keys = [s.agent_id, s.agent_name].filter(Boolean);
+          keys.forEach(k => {
+            if (!by_agent[k]) by_agent[k] = { open: 0, is_new: false };
+            by_agent[k].open += 1;
+            if (isNew) by_agent[k].is_new = true;
+          });
+        });
+        const payload = {
+          open_total: openSessions.length,
+          due_soon: dueSoon,
+          by_agent,
+          updated_at: new Date().toISOString()
+        };
+        await sb.from('app_settings').upsert({
+          key: 'coaching_pip_summary',
+          value: payload,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'key' });
+      } catch (e) {}
     }
 
     async function applyCrmAutoFill(agentId, showFeedback = true) {
@@ -1263,17 +1381,27 @@
         Object.entries(STATUS).map(([k,v]) => `<option value="${k}">${v.en}</option>`).join('');
       fs.value = fsVal;
 
+      const fc = document.getElementById('f-filter-coach');
+      const fcVal = fc ? fc.value : '';
+      if (fc) {
+        const coaches = [...new Set(state.sessions.map(x => String(x.coach_name || '').trim()).filter(Boolean))].sort();
+        fc.innerHTML = `<option value="">${state.lang === 'ar' ? 'كل الكوتشز' : 'All Coaches'}</option>` +
+          coaches.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+        fc.value = fcVal;
+      }
+
       document.getElementById('btn-filter-due').classList.toggle('selected', state.dueOnly);
 
       const q = document.getElementById('f-search').value.trim().toLowerCase();
       const rows = state.sessions.filter(s => {
         if (ftVal && s.session_type !== ftVal) return false;
         if (fsVal && s.status !== fsVal) return false;
+        if (fcVal && String(s.coach_name || '').trim() !== fcVal) return false;
         if (state.dueOnly) {
           const d = daysUntil(s.next_checkin_date);
           if (s.status === 'completed' || d === null || d > 7) return false;
         }
-        if (q && !`${s.agent_name} ${s.agent_id} ${s.title || ''}`.toLowerCase().includes(q)) return false;
+        if (q && !`${s.agent_name} ${s.agent_id} ${s.title || ''} ${s.coach_name || ''}`.toLowerCase().includes(q)) return false;
         return true;
       }).sort((a,b) => (b.session_date || '').localeCompare(a.session_date || ''));
 
@@ -1299,6 +1427,7 @@
             </td>
             <td class="px-4 py-3"><span class="badge ${tm.badge} en">${tm.label}</span></td>
             <td class="px-4 py-3 text-xs text-slate-700 max-w-[200px] truncate">${esc(s.title || '-')}</td>
+            <td class="px-4 py-3 text-xs text-slate-600 whitespace-nowrap">${esc(s.coach_name || '-')}</td>
             <td class="px-4 py-3">
               <div class="flex items-center gap-2 min-w-[90px]" dir="ltr">
                 <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden">
@@ -1317,7 +1446,7 @@
               </div>
             </td>
           </tr>`;
-      }).join('') : `<tr><td colspan="7" class="py-10 text-center text-xs text-slate-400">${state.lang === 'ar' ? 'لا توجد جلسات حالياً.' : 'No sessions yet.'}</td></tr>`;
+      }).join('') : `<tr><td colspan="8" class="py-10 text-center text-xs text-slate-400">${state.lang === 'ar' ? 'لا توجد جلسات حالياً.' : 'No sessions yet.'}</td></tr>`;
       if (window.lucide) lucide.createIcons();
     }
 
@@ -1325,13 +1454,17 @@
     // FORM
     // =========================================================================
     function newSession(agentId = null) {
-      const ag = state.agents.find(a => a.id === agentId) || state.agents[0];
+      const coachable = getCoachableAgents();
+      const ag = coachable.find(a => sameAgentId(a.id, agentId)) || coachable[0] || null;
+      const defaultCoach = (typeof authState !== 'undefined' && authState.profile?.full_name)
+        ? authState.profile.full_name
+        : ((typeof authState !== 'undefined' && authState.user?.email) ? authState.user.email.split('@')[0] : 'Team Leader');
       state.editingId = null;
       state.draft = {
         id: 'SES-' + new Date().getFullYear() + '-' + Math.floor(100 + Math.random() * 899),
         agent_id: ag?.id || '',
         agent_name: ag?.name || '',
-        coach_name: 'Team Leader',
+        coach_name: defaultCoach,
         session_type: 'coaching',
         status: 'active',
         session_date: isoOffset(0),
@@ -1449,7 +1582,15 @@
       if (window.lucide) lucide.createIcons();
     }
 
+    function getPreviousSessionForAgent(agentId, excludeId) {
+      if (!agentId) return null;
+      return state.sessions
+        .filter(s => s.id !== excludeId && sameAgentId(s.agent_id, agentId))
+        .sort((a, b) => (b.session_date || '').localeCompare(a.session_date || ''))[0] || null;
+    }
+
     function renderKpiRows() {
+      const prevSes = getPreviousSessionForAgent(state.draft?.agent_id, state.editingId);
       document.getElementById('kpi-tbody').innerHTML = state.draft.kpis.map((k, idx) => {
         const meta = getKpi(k.id);
         const has = k.actual !== '' && k.actual !== null && !isNaN(Number(k.actual));
@@ -1459,6 +1600,18 @@
           gapHtml = gap >= 0
             ? `<span class="badge bg-emerald-50 text-emerald-700 border border-emerald-200 ltr-val">+${gap}%</span>`
             : `<span class="badge ${gap >= -10 ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-rose-50 text-rose-700 border-rose-200'} border ltr-val">${gap}%</span>`;
+        }
+        const prevKpi = prevSes ? (prevSes.kpis || []).find(x => x.id === k.id && x.actual !== '' && x.actual !== null && !isNaN(Number(x.actual))) : null;
+        let deltaHtml = `<span class="text-slate-300 ltr-val">—</span>`;
+        if (prevKpi) {
+          const pv = Number(prevKpi.actual);
+          if (has) {
+            const diff = Number((Number(k.actual) - pv).toFixed(1));
+            const cls = diff > 0 ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : (diff < 0 ? 'text-rose-700 bg-rose-50 border-rose-200' : 'text-slate-500 bg-slate-50 border-slate-200');
+            deltaHtml = `<div class="flex flex-col items-center leading-tight"><span class="text-[10px] text-slate-400 ltr-val">${pv}%</span><span class="badge border ${cls} ltr-val !text-[10px]">${diff > 0 ? '+' : ''}${diff}%</span></div>`;
+          } else {
+            deltaHtml = `<span class="text-[10px] text-slate-400 ltr-val">${pv}%</span>`;
+          }
         }
         const srcBadge = k.source === 'crm'
           ? `<span class="badge bg-emerald-50 text-emerald-700 border border-emerald-200 en">CRM Auto</span>`
@@ -1470,6 +1623,7 @@
             <td class="px-2 py-2 text-center"><input type="number" step="0.1" dir="ltr" data-kact="${idx}" value="${k.actual}" placeholder="--" class="input-ctrl !py-1 text-center text-xs en" /></td>
             <td class="px-2 py-2 text-center"><input type="number" step="0.1" dir="ltr" data-ktgt="${idx}" value="${k.target}" class="input-ctrl !py-1 text-center text-xs en" /></td>
             <td class="px-2 py-2 text-center">${gapHtml}</td>
+            <td class="px-2 py-2 text-center">${deltaHtml}</td>
           </tr>`;
       }).join('');
     }
@@ -1623,12 +1777,12 @@
       d.coach_name = document.getElementById('in-coach').value.trim();
     }
 
-    function saveSession(openRep = false) {
+    async function saveSession(mode = 'dashboard') {
       syncForm();
       const d = state.draft;
       if (!d.agent_id) { toast(state.lang === 'ar' ? 'أضف موظفاً أولاً.' : 'Add an agent first.', 'err'); return; }
-      const ag = state.agents.find(a => a.id === d.agent_id);
-      d.agent_name = ag ? ag.name : d.agent_id;
+      const ag = state.agents.find(a => sameAgentId(a.id, d.agent_id));
+      d.agent_name = ag ? formatAgentLabel(ag) : d.agent_id;
       const clean = JSON.parse(JSON.stringify(d));
       clean.kpis = clean.kpis.filter(k => k.actual !== '' && k.actual !== null);
       if (!clean.title) clean.title = TYPES[clean.session_type].label;
@@ -1636,8 +1790,9 @@
       const idx = state.sessions.findIndex(s => s.id === clean.id);
       if (idx >= 0) state.sessions[idx] = clean; else state.sessions.unshift(clean);
       persist();
+
       if (sb) {
-        sb.from('coaching_sessions').upsert({
+        const { error } = await sb.from('coaching_sessions').upsert({
           id: clean.id,
           agent_id: clean.agent_id,
           agent_name: clean.agent_name,
@@ -1659,13 +1814,25 @@
           ack_status: clean.ack_status,
           ack_date: clean.ack_date || null,
           updated_at: new Date().toISOString()
-        }).then(({ error }) => {
-          if (error) toast('خطأ في الحفظ على Supabase: ' + error.message, 'err');
         });
+        if (error) {
+          toast('خطأ في الحفظ على Supabase: ' + error.message, 'err');
+          return;
+        }
+        syncCoachingPipSummary();
       }
-      state.editingId = clean.id;
-      toast('تم الحفظ بنجاح ✓', 'ok');
-      if (openRep) openReport(clean.id); else switchTab('dashboard');
+
+      toast(state.lang === 'ar' ? 'تم الحفظ بنجاح ✓' : 'Saved successfully ✓', 'ok');
+      if (mode === 'report' || mode === true) {
+        state.editingId = clean.id;
+        openReport(clean.id);
+      } else if (mode === 'new') {
+        newSession();
+      } else {
+        state.editingId = null;
+        state.draft = null;
+        switchTab('dashboard');
+      }
     }
 
     // =========================================================================
@@ -2213,9 +2380,10 @@
 
       document.getElementById('btn-new-top').addEventListener('click', () => newSession());
       document.getElementById('btn-cancel-edit').addEventListener('click', () => switchTab('dashboard'));
-      document.getElementById('btn-form-save').addEventListener('click', () => saveSession(false));
-      document.getElementById('btn-save-bottom').addEventListener('click', () => saveSession(false));
-      document.getElementById('btn-save-share').addEventListener('click', () => saveSession(true));
+      document.getElementById('btn-form-save').addEventListener('click', () => saveSession('dashboard'));
+      document.getElementById('btn-save-bottom').addEventListener('click', () => saveSession('dashboard'));
+      document.getElementById('btn-save-new')?.addEventListener('click', () => saveSession('new'));
+      document.getElementById('btn-save-share').addEventListener('click', () => saveSession('report'));
       document.getElementById('btn-form-report').addEventListener('click', () => { syncForm(); openReport(state.draft.id); });
       document.getElementById('btn-auto-plan').addEventListener('click', autoGeneratePlan);
       document.getElementById('btn-gen-ms').addEventListener('click', generateMilestones);
@@ -2224,6 +2392,7 @@
       document.getElementById('f-search').addEventListener('input', renderDashboard);
       document.getElementById('f-filter-type').addEventListener('change', renderDashboard);
       document.getElementById('f-filter-status').addEventListener('change', renderDashboard);
+      document.getElementById('f-filter-coach')?.addEventListener('change', renderDashboard);
       document.getElementById('btn-filter-due').addEventListener('click', () => { state.dueOnly = !state.dueOnly; renderDashboard(); });
 
       document.getElementById('btn-confirm-no').addEventListener('click', () => { state.confirmCb = null; document.getElementById('confirm-modal').classList.add('hidden'); });
@@ -2243,7 +2412,7 @@
           askConfirm(state.lang === 'ar' ? 'هل تريد حذف هذه الجلسة؟' : 'Delete this session?', () => {
             const delId = ds.dataset.delSes;
             state.sessions = state.sessions.filter(s => s.id !== delId);
-            if (sb) sb.from('coaching_sessions').delete().eq('id', delId).then(() => {});
+            if (sb) sb.from('coaching_sessions').delete().eq('id', delId).then(() => syncCoachingPipSummary());
             persist(); renderDashboard(); toast('تم حذف الجلسة');
           });
           return;
@@ -2627,8 +2796,8 @@
           for (const r of rows) {
             const roleVal = r.role || r.user_role || 'Agent';
             if (isPrivilegedRole(roleVal) || r.is_admin === true || r.is_owner === true) continue;
-            const agId = r.agent_id || r.employee_id || r.code || (r.email ? String(r.email).split('@')[0].toUpperCase() : null);
-            const agName = r.full_name || r.display_name || r.name || (r.email ? String(r.email).split('@')[0].replace(/[._-]+/g, ' ') : agId);
+            const agId = r.agent_name || r.agent_id || r.employee_id || r.code || (r.email ? String(r.email).split('@')[0].toUpperCase() : null);
+            const agName = r.full_name || r.agent_name || r.display_name || r.name || (r.email ? String(r.email).split('@')[0].replace(/[._-]+/g, ' ') : agId);
             if (!agId) continue;
             upserts.push({
               agent_id: String(agId).trim(),
@@ -2678,6 +2847,8 @@
       // 2) Also safely check common existing CRM role tables (profiles / users / user_roles)
       let crmRole = '';
       let crmFlagAdmin = false;
+      let crmFullName = '';
+      let crmAgentName = '';
       for (const tbl of ['profiles', 'users', 'user_roles']) {
         for (const col of ['id', 'user_id']) {
           try {
@@ -2685,6 +2856,8 @@
             if (!error && row) {
               if (row.role) crmRole = row.role;
               if (row.user_role) crmRole = row.user_role;
+              if (row.full_name) crmFullName = row.full_name;
+              if (row.agent_name) crmAgentName = row.agent_name;
               if (row.is_admin === true || row.is_owner === true) crmFlagAdmin = true;
               break;
             }
@@ -2706,11 +2879,14 @@
 
       authState.isAdmin = isTableAdmin || isMetaAdmin || isCrmAdmin;
       authState.profile = profile || {
-        agent_id: user.user_metadata?.agent_id || user.email?.split('@')[0] || 'EMPLOYEE',
-        full_name: user.user_metadata?.full_name || user.email?.split('@')[0] || 'Employee',
-        role: isMetaAdmin ? (user.user_metadata?.role || user.app_metadata?.role || 'Admin') : 'Employee',
+        agent_id: crmAgentName || user.user_metadata?.agent_id || user.email?.split('@')[0] || 'EMPLOYEE',
+        full_name: crmFullName || crmAgentName || user.user_metadata?.full_name || user.email?.split('@')[0] || 'Employee',
+        role: crmRole || (isMetaAdmin ? (user.user_metadata?.role || user.app_metadata?.role || 'Admin') : 'Employee'),
         is_admin: authState.isAdmin
       };
+      if (authState.profile && crmFullName && (!authState.profile.full_name || String(authState.profile.full_name).includes('@'))) {
+        authState.profile.full_name = crmFullName;
+      }
 
       // Auto-sync employees from CRM tables for Admin/Owner before loading list
       if (authState.isAdmin) {
