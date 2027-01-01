@@ -595,6 +595,47 @@
       </div>
 
       <div id="agent-history-box" class="hidden card p-4 sm:p-5 space-y-3"></div>
+
+      <!-- LIVE CRM TEAM RANKING SNAPSHOT (Pulled directly from ss_tasks_manager -> app_settings.team_ranking_snapshot) -->
+      <div class="card overflow-hidden border-indigo-200/80 shadow-sm">
+        <div class="px-4 py-3.5 bg-gradient-to-l from-indigo-50/70 via-white to-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+              <i data-lucide="trophy" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h2 class="text-sm font-bold text-slate-900" data-i18n="crm_rank_title">ترتيب الفريق ومؤشرات الأداء الكاملة</h2>
+              <p class="text-[11px] text-slate-500 mt-0.5" id="crm-rank-meta">يُسحب مباشرة من منصة إدارة العملاء (Team Ranking Snapshot) ويُستخدم لتعبئة أرقام جلسات الـ Coaching تلقائياً.</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="crm-rank-count" class="badge bg-indigo-50 text-indigo-700 border border-indigo-200 ltr-val">0</span>
+            <button id="btn-refresh-snapshot" class="btn-secondary text-xs !border-indigo-200 !text-indigo-700 hover:!bg-indigo-50" type="button">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              <span class="en">Refresh Snapshot</span>
+            </button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full table-auto text-xs border-collapse">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
+              <tr>
+                <th class="px-3 py-2.5 text-center font-semibold">الترتيب</th>
+                <th class="px-3 py-2.5 text-start font-semibold">اسم الموظف</th>
+                <th class="px-3 py-2.5 text-center font-semibold">الكاش المحقق / التارجت</th>
+                <th class="px-3 py-2.5 text-center font-semibold">نسبة تحقيق الكاش</th>
+                <th class="px-3 py-2.5 text-center font-semibold">نسبة الترقية</th>
+                <th class="px-3 py-2.5 text-center font-semibold">استهلاك الحصص</th>
+                <th class="px-3 py-2.5 text-center font-semibold">تثبيت المعلم</th>
+                <th class="px-3 py-2.5 text-center font-semibold">النادي الإنجليزي</th>
+                <th class="px-3 py-2.5 text-center font-semibold">التقييم الكلي</th>
+                <th class="px-3 py-2.5 text-end font-semibold">Coaching</th>
+              </tr>
+            </thead>
+            <tbody id="crm-snapshot-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
     <!-- ==================== EMPLOYEE PORTAL (MY PLANS) ==================== -->
@@ -1143,6 +1184,13 @@
       return String(v || '').trim().toLowerCase().replace(/\s+/g, ' ');
     }
 
+    function compactAgentKey(v) {
+      let k = String(v || '').trim().toLowerCase();
+      if (k.includes('@')) k = k.split('@')[0];
+      k = k.replace(/^(egss|egcc|admin)[-_\s]+/i, '');
+      return k.replace(/[^a-z0-9\u0600-\u06ff]+/g, '');
+    }
+
     function agentRowMatches(rowAgentName, agentId, agentDisplayName) {
       const target = normalizeAgentKey(rowAgentName);
       if (!target) return false;
@@ -1150,9 +1198,15 @@
       const candName = normalizeAgentKey(agentDisplayName);
       if (candId && target === candId) return true;
       if (candName && target === candName) return true;
-      // Match stripped prefix (e.g. EGCC-ALYSWERA <-> alyswera)
-      const strip = x => x.replace(/^(egss|egcc|admin)[-_\s]+/i, '');
-      if (candId && strip(target) && strip(target) === strip(candId)) return true;
+
+      const tCompact = compactAgentKey(rowAgentName);
+      const idCompact = compactAgentKey(agentId);
+      const nameCompact = compactAgentKey(agentDisplayName);
+      if (!tCompact) return false;
+      if (idCompact && tCompact === idCompact) return true;
+      if (nameCompact && tCompact === nameCompact) return true;
+      if (idCompact && idCompact.length >= 4 && (idCompact.includes(tCompact) || tCompact.includes(idCompact))) return true;
+      if (nameCompact && nameCompact.length >= 4 && (nameCompact.includes(tCompact) || tCompact.includes(nameCompact))) return true;
       return false;
     }
 
@@ -1163,68 +1217,155 @@
       return 12;
     }
 
+    async function loadTeamRankingSnapshot(showToast = false) {
+      const client = (typeof sb !== 'undefined' && sb) ? sb : (window.supabaseClient || null);
+      if (!client) return state.teamSnapshot || [];
+      try {
+        const { data, error } = await client
+          .from('app_settings')
+          .select('value, updated_at')
+          .eq('key', 'team_ranking_snapshot')
+          .maybeSingle();
+
+        if (!error && Array.isArray(data?.value) && data.value.length) {
+          state.teamSnapshot = data.value
+            .slice()
+            .sort((a, b) => Number(b.total_score || 0) - Number(a.total_score || 0));
+          state.teamSnapshotUpdatedAt = data.updated_at || data.value[0]?.updated_at || '';
+          try { localStorage.setItem('coaching_team_snapshot', JSON.stringify(state.teamSnapshot)); } catch (e) {}
+          if (showToast) toast(state.lang === 'ar' ? `تم تحديث جدول ترتيب الفريق (${state.teamSnapshot.length} موظف) ✓` : `Synced ${state.teamSnapshot.length} team ranking rows ✓`, 'ok');
+          return state.teamSnapshot;
+        }
+
+        const { data: lbRows, error: lbErr } = await client
+          .from('team_leaderboard')
+          .select('*')
+          .order('total_score', { ascending: false });
+
+        if (!lbErr && Array.isArray(lbRows) && lbRows.length) {
+          state.teamSnapshot = lbRows.map(r => ({
+            agent_name: r.agent_name,
+            cash_achieved: Number(r.cash_achieved || 0),
+            cash_target: Number(r.cash_target || 0),
+            cash_pct: Number(r.cash_pct || 0),
+            upgrade_rate: Number(r.upgrade_rate || 0),
+            cc_pct: Number(r.cc_pct || 0),
+            ft_pct: Number(r.ft_pct || 0),
+            ec_pct: Number(r.ec_pct || 0),
+            paid_count: Number(r.paid_count || 0),
+            total_score: Number(r.total_score || 0),
+            updated_at: r.updated_at || ''
+          }));
+          state.teamSnapshotUpdatedAt = lbRows[0]?.updated_at || '';
+          if (showToast) toast(state.lang === 'ar' ? `تم تحديث الجدول (${state.teamSnapshot.length} موظف) ✓` : `Loaded ${state.teamSnapshot.length} rows ✓`, 'ok');
+          return state.teamSnapshot;
+        }
+
+        if (showToast) toast(state.lang === 'ar' ? 'لا يوجد جدول ترتيب فريق محفوظ في Supabase بعد — افتح منصة العملاء أولاً.' : 'No team ranking snapshot found yet.');
+      } catch (e) {
+        if (showToast) toast(state.lang === 'ar' ? 'تعذر قراءة جدول ترتيب الفريق' : 'Failed to load snapshot', 'err');
+      }
+      return state.teamSnapshot || [];
+    }
+
+    function extractMetricsFromSnapshotRow(sr) {
+      if (!sr) return null;
+      const out = {};
+      if (sr.cash_pct !== undefined && sr.cash_pct !== null && sr.cash_pct !== '') out.cash = Number(Number(sr.cash_pct).toFixed(1));
+      if (sr.cc_pct !== undefined && sr.cc_pct !== null && sr.cc_pct !== '') out.consumption = Number(Number(sr.cc_pct).toFixed(1));
+      if (sr.ft_pct !== undefined && sr.ft_pct !== null && sr.ft_pct !== '') out.fixed = Number(Number(sr.ft_pct).toFixed(1));
+      if (sr.ec_pct !== undefined && sr.ec_pct !== null && sr.ec_pct !== '') out.club = Number(Number(sr.ec_pct).toFixed(1));
+      if (sr.upgrade_rate !== undefined && sr.upgrade_rate !== null && sr.upgrade_rate !== '') out.m2_upgrade = Number(Number(sr.upgrade_rate).toFixed(1));
+      return Object.keys(out).length ? out : null;
+    }
+
+    function renderCrmSnapshotTable() {
+      const tbody = document.getElementById('crm-snapshot-tbody');
+      const countEl = document.getElementById('crm-rank-count');
+      const metaEl = document.getElementById('crm-rank-meta');
+      if (!tbody) return;
+      const rows = Array.isArray(state.teamSnapshot) ? state.teamSnapshot : [];
+      if (countEl) countEl.textContent = `${rows.length}`;
+      if (metaEl && state.teamSnapshotUpdatedAt) {
+        const dt = new Date(state.teamSnapshotUpdatedAt);
+        if (!isNaN(dt.getTime())) {
+          metaEl.textContent = `آخر مزامنة من منصة العملاء: ${dt.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })} — يُستخدم لتعبئة أرقام جلسات الـ Coaching تلقائياً.`;
+        }
+      }
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-xs text-slate-400">اضغط <b>Refresh Snapshot</b> لسحب جدول ترتيب الفريق ومؤشرات الأداء من منصة إدارة العملاء.</td></tr>`;
+        return;
+      }
+      const pctCell = (val, goodAt = 75) => {
+        const n = Number(val || 0);
+        const cls = n >= goodAt ? 'text-emerald-700 font-bold' : (n === 0 ? 'text-amber-600 font-semibold' : 'text-slate-700 font-semibold');
+        return `<span class="ltr-val ${cls}">${n}%</span>`;
+      };
+      const maxScore = Math.max(100, ...rows.map(r => Number(r.total_score || 0)));
+      tbody.innerHTML = rows.map((r, i) => {
+        const rank = i + 1;
+        const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `#${rank}`;
+        const score = Number(r.total_score || 0);
+        const barW = Math.max(0, Math.min(100, Math.round((score / maxScore) * 100)));
+        return `
+          <tr class="hover:bg-indigo-50/40 transition">
+            <td class="px-3 py-2.5 text-center font-bold text-slate-700 ltr-val">${medal}</td>
+            <td class="px-3 py-2.5 font-bold text-slate-900 ltr-val">${esc(r.agent_name || '-')}</td>
+            <td class="px-3 py-2.5 text-center text-slate-600 ltr-val">${Number(r.cash_achieved || 0).toLocaleString()} / ${Number(r.cash_target || 0).toLocaleString()}</td>
+            <td class="px-3 py-2.5 text-center">${pctCell(r.cash_pct, 100)}</td>
+            <td class="px-3 py-2.5 text-center">${pctCell(r.upgrade_rate, 20)}</td>
+            <td class="px-3 py-2.5 text-center">${pctCell(r.cc_pct, 65)}</td>
+            <td class="px-3 py-2.5 text-center">${pctCell(r.ft_pct, 80)}</td>
+            <td class="px-3 py-2.5 text-center">${pctCell(r.ec_pct, 40)}</td>
+            <td class="px-3 py-2.5 text-center">
+              <div class="flex items-center justify-center gap-1.5 min-w-[72px]" dir="ltr">
+                <div class="w-12 h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                  <div class="h-full bg-gradient-to-r from-sky-500 to-indigo-600" style="width:${barW}%"></div>
+                </div>
+                <span class="font-bold text-slate-900 ltr-val">${score}</span>
+              </div>
+            </td>
+            <td class="px-3 py-2.5 text-end">
+              <button type="button" data-snap-coach="${esc(r.agent_name || '')}" class="btn-secondary !py-1 !px-2 text-[11px] !border-blue-200 !text-blue-700 hover:!bg-blue-50 en">Coach</button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
     async function fetchCrmMetricsForAgent(agentId) {
       if (!agentId) return null;
       const agObj = state.agents.find(a => sameAgentId(a.id, agentId));
       const agName = agObj?.name || '';
       const client = (typeof sb !== 'undefined' && sb) ? sb : (window.supabaseClient || null);
+      const out = {};
+
+      if (!Array.isArray(state.teamSnapshot) || !state.teamSnapshot.length) {
+        if (client) await loadTeamRankingSnapshot(false);
+      }
+      if (Array.isArray(state.teamSnapshot) && state.teamSnapshot.length) {
+        const sr = state.teamSnapshot.find(r => agentRowMatches(r.agent_name, agentId, agName));
+        const fromSnap = extractMetricsFromSnapshotRow(sr);
+        if (fromSnap) Object.assign(out, fromSnap);
+      }
 
       if (client) {
         try {
-          const [cashRes, snapRes, ccRes, ftRes, ecRes, evalRes] = await Promise.allSettled([
-            client.from('app_settings').select('value').eq('key', 'cash_achievement').maybeSingle(),
-            client.from('app_settings').select('value').eq('key', 'team_ranking_snapshot').maybeSingle(),
-            client.from('kpi_class_consumption').select('agent_name, end_classes_num'),
-            client.from('kpi_fixed_teacher').select('agent_name, is_fixed'),
-            client.from('kpi_english_club').select('agent_name, completed_classes'),
-            client.from('call_evaluations').select('agent_name, score')
-          ]);
+          const tasks = [client.from('call_evaluations').select('agent_name, score')];
+          const needCash = out.cash === undefined || out.m2_upgrade === undefined;
+          const needCc = out.consumption === undefined;
+          const needFt = out.fixed === undefined;
+          const needEc = out.club === undefined;
 
-          const out = {};
+          if (needCash) tasks.push(client.from('app_settings').select('value').eq('key', 'cash_achievement').maybeSingle());
+          if (needCc) tasks.push(client.from('kpi_class_consumption').select('agent_name, end_classes_num'));
+          if (needFt) tasks.push(client.from('kpi_fixed_teacher').select('agent_name, is_fixed'));
+          if (needEc) tasks.push(client.from('kpi_english_club').select('agent_name, completed_classes'));
 
-          // Cash Target (%) & M2 Upgrade Rate (%) from app_settings -> cash_achievement
-          if (cashRes.status === 'fulfilled' && Array.isArray(cashRes.value?.data?.value)) {
-            const cashRow = cashRes.value.data.value.find(r => agentRowMatches(r.agent_name, agentId, agName));
-            if (cashRow) {
-              const tgt = Number(cashRow.target || 0);
-              const ach = Number(cashRow.achieved || 0);
-              if (tgt > 0) out.cash = Number(((ach / tgt) * 100).toFixed(1));
-              if (cashRow.upgrade_rate !== undefined && cashRow.upgrade_rate !== null && cashRow.upgrade_rate !== '') {
-                out.m2_upgrade = Number(Number(cashRow.upgrade_rate).toFixed(1));
-              }
-            }
-          }
+          const results = await Promise.allSettled(tasks);
+          let idx = 0;
 
-          // Class Consumption (%) from kpi_class_consumption (auto day-of-month threshold)
-          if (ccRes.status === 'fulfilled' && Array.isArray(ccRes.value?.data)) {
-            const thr = getCurrentCcThreshold();
-            const rows = ccRes.value.data.filter(r => agentRowMatches(r.agent_name, agentId, agName));
-            if (rows.length) {
-              const met = rows.filter(r => Number(r.end_classes_num || 0) >= thr).length;
-              out.consumption = Number(((met / rows.length) * 100).toFixed(1));
-            }
-          }
-
-          // Fixed Teacher (%) from kpi_fixed_teacher (is_fixed = 1)
-          if (ftRes.status === 'fulfilled' && Array.isArray(ftRes.value?.data)) {
-            const rows = ftRes.value.data.filter(r => agentRowMatches(r.agent_name, agentId, agName));
-            if (rows.length) {
-              const met = rows.filter(r => Number(r.is_fixed) === 1 || r.is_fixed === true).length;
-              out.fixed = Number(((met / rows.length) * 100).toFixed(1));
-            }
-          }
-
-          // English Club (%) from kpi_english_club (completed_classes >= 1)
-          if (ecRes.status === 'fulfilled' && Array.isArray(ecRes.value?.data)) {
-            const rows = ecRes.value.data.filter(r => agentRowMatches(r.agent_name, agentId, agName));
-            if (rows.length) {
-              const met = rows.filter(r => Number(r.completed_classes || 0) >= 1).length;
-              out.club = Number(((met / rows.length) * 100).toFixed(1));
-            }
-          }
-
-          // Call QA Score (%) average from call_evaluations
-          if (evalRes.status === 'fulfilled' && Array.isArray(evalRes.value?.data)) {
+          const evalRes = results[idx++];
+          if (evalRes?.status === 'fulfilled' && Array.isArray(evalRes.value?.data)) {
             const rows = evalRes.value.data.filter(r => agentRowMatches(r.agent_name, agentId, agName) && r.score !== null && r.score !== '' && !isNaN(Number(r.score)));
             if (rows.length) {
               const sum = rows.reduce((a, r) => a + Number(r.score), 0);
@@ -1232,23 +1373,60 @@
             }
           }
 
-          // Fallback any missing metric from team_ranking_snapshot
-          if (snapRes.status === 'fulfilled' && Array.isArray(snapRes.value?.data?.value)) {
-            const sr = snapRes.value.data.value.find(r => agentRowMatches(r.agent_name, agentId, agName));
-            if (sr) {
-              if (out.cash === undefined && sr.cash_pct !== undefined) out.cash = Number(Number(sr.cash_pct).toFixed(1));
-              if (out.m2_upgrade === undefined && sr.upgrade_rate !== undefined) out.m2_upgrade = Number(Number(sr.upgrade_rate).toFixed(1));
-              if (out.consumption === undefined && sr.cc_pct !== undefined) out.consumption = Number(Number(sr.cc_pct).toFixed(1));
-              if (out.fixed === undefined && sr.ft_pct !== undefined) out.fixed = Number(Number(sr.ft_pct).toFixed(1));
-              if (out.club === undefined && sr.ec_pct !== undefined) out.club = Number(Number(sr.ec_pct).toFixed(1));
+          if (needCash) {
+            const cashRes = results[idx++];
+            if (cashRes?.status === 'fulfilled' && Array.isArray(cashRes.value?.data?.value)) {
+              const cashRow = cashRes.value.data.value.find(r => agentRowMatches(r.agent_name, agentId, agName));
+              if (cashRow) {
+                const tgt = Number(cashRow.target || 0);
+                const ach = Number(cashRow.achieved || 0);
+                if (out.cash === undefined && tgt > 0) out.cash = Number(((ach / tgt) * 100).toFixed(1));
+                if (out.m2_upgrade === undefined && cashRow.upgrade_rate !== undefined && cashRow.upgrade_rate !== null && cashRow.upgrade_rate !== '') {
+                  out.m2_upgrade = Number(Number(cashRow.upgrade_rate).toFixed(1));
+                }
+              }
             }
           }
 
-          if (Object.keys(out).length) return out;
-          return null;
+          if (needCc) {
+            const ccRes = results[idx++];
+            if (ccRes?.status === 'fulfilled' && Array.isArray(ccRes.value?.data)) {
+              const thr = getCurrentCcThreshold();
+              const rows = ccRes.value.data.filter(r => agentRowMatches(r.agent_name, agentId, agName));
+              if (rows.length) {
+                const met = rows.filter(r => Number(r.end_classes_num || 0) >= thr).length;
+                out.consumption = Number(((met / rows.length) * 100).toFixed(1));
+              }
+            }
+          }
+
+          if (needFt) {
+            const ftRes = results[idx++];
+            if (ftRes?.status === 'fulfilled' && Array.isArray(ftRes.value?.data)) {
+              const rows = ftRes.value.data.filter(r => agentRowMatches(r.agent_name, agentId, agName));
+              if (rows.length) {
+                const met = rows.filter(r => Number(r.is_fixed) === 1 || r.is_fixed === true).length;
+                out.fixed = Number(((met / rows.length) * 100).toFixed(1));
+              }
+            }
+          }
+
+          if (needEc) {
+            const ecRes = results[idx++];
+            if (ecRes?.status === 'fulfilled' && Array.isArray(ecRes.value?.data)) {
+              const rows = ecRes.value.data.filter(r => agentRowMatches(r.agent_name, agentId, agName));
+              if (rows.length) {
+                const met = rows.filter(r => Number(r.completed_classes || 0) >= 1).length;
+                out.club = Number(((met / rows.length) * 100).toFixed(1));
+              }
+            }
+          }
         } catch (e) {}
       }
-      return DEMO_CRM_METRICS[agentId] || null;
+
+      if (Object.keys(out).length) return out;
+      if (!client) return DEMO_CRM_METRICS[agentId] || null;
+      return null;
     }
 
     async function syncCoachingPipSummary() {
@@ -1886,6 +2064,7 @@
           `;
         } else box.classList.add('hidden');
       } else box.classList.add('hidden');
+      renderCrmSnapshotTable();
       if (window.lucide) lucide.createIcons();
     }
 
@@ -2640,6 +2819,32 @@
         renderAgents();
       });
 
+      document.getElementById('btn-refresh-snapshot')?.addEventListener('click', async () => {
+        const btn = document.getElementById('btn-refresh-snapshot');
+        if (btn) btn.disabled = true;
+        await loadTeamRankingSnapshot(true);
+        renderCrmSnapshotTable();
+        if (btn) btn.disabled = false;
+      });
+
+      document.getElementById('crm-snapshot-tbody')?.addEventListener('click', e => {
+        const btn = e.target.closest('[data-snap-coach]');
+        if (!btn) return;
+        const snapName = btn.dataset.snapCoach;
+        if (!snapName) return;
+        const matchAg = getCoachableAgents().find(a => agentRowMatches(snapName, a.id, a.name));
+        if (matchAg) {
+          newSession(matchAg.id);
+        } else {
+          newSession(null);
+          if (state.draft) {
+            state.draft.agent_id = snapName;
+            state.draft.agent_name = snapName;
+            applyCrmAutoFill(snapName, true);
+          }
+        }
+      });
+
       document.getElementById('btn-sync-crm')?.addEventListener('click', async () => {
         if (!IS_SUPABASE_CONFIGURED || !sb || !authState.isAdmin) {
           toast(state.lang === 'ar' ? 'المزامنة التلقائية تعمل على حساب Admin/Owner فقط' : 'Sync is available for Admin/Owner only');
@@ -2647,7 +2852,7 @@
         }
         const btn = document.getElementById('btn-sync-crm');
         if (btn) btn.disabled = true;
-        await syncAgentsFromCRM(true);
+        await Promise.all([syncAgentsFromCRM(true), loadTeamRankingSnapshot(false)]);
         const { data } = await sb.from('coaching_agents').select('agent_id, full_name, role, is_admin');
         if (Array.isArray(data)) {
           state.agents = data.map(a => ({ id: a.agent_id, name: a.full_name, role: a.role, is_admin: a.is_admin === true }));
@@ -2888,9 +3093,9 @@
         authState.profile.full_name = crmFullName;
       }
 
-      // Auto-sync employees from CRM tables for Admin/Owner before loading list
+      // Auto-sync employees & live team ranking snapshot from CRM for Admin/Owner before loading list
       if (authState.isAdmin) {
-        await syncAgentsFromCRM(false);
+        await Promise.all([syncAgentsFromCRM(false), loadTeamRankingSnapshot(false)]);
       }
 
       // Load agents & sessions (RLS automatically restricts non-admins to their own rows!)
