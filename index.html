@@ -342,6 +342,7 @@
             <select id="f-filter-type" class="input-ctrl !w-auto !py-1.5 text-xs"></select>
             <select id="f-filter-status" class="input-ctrl !w-auto !py-1.5 text-xs"></select>
             <select id="f-filter-coach" class="input-ctrl !w-auto !py-1.5 text-xs"></select>
+            <select id="f-filter-month" class="input-ctrl !w-auto !py-1.5 text-xs en" title="Month Filter"></select>
             <button id="btn-filter-due" class="chip !py-1.5">
               <i data-lucide="clock" class="w-3.5 h-3.5"></i>
               <span data-i18n="due_only">المتأخر والقريب</span>
@@ -609,7 +610,8 @@
               <p class="text-[11px] text-slate-500 mt-0.5" id="crm-rank-meta">يُسحب مباشرة من منصة إدارة العملاء (Team Ranking Snapshot) ويُستخدم لتعبئة أرقام جلسات الـ Coaching تلقائياً.</p>
             </div>
           </div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="crm-rank-month" class="input-ctrl !w-auto !py-1.5 text-xs en" title="Month"></select>
             <span id="crm-rank-count" class="badge bg-indigo-50 text-indigo-700 border border-indigo-200 ltr-val">0</span>
             <button id="btn-refresh-snapshot" class="btn-secondary text-xs !border-indigo-200 !text-indigo-700 hover:!bg-indigo-50" type="button">
               <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
@@ -1220,21 +1222,110 @@
       return 12;
     }
 
-    async function loadTeamRankingSnapshot(showToast = false) {
+    function getCurrentMonthKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function getAvailableMonthKeys() {
+      const set = new Set([getCurrentMonthKey()]);
+      const now = new Date();
+      for (let i = 1; i <= 5; i++) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        set.add(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+      }
+      (state.sessions || []).forEach(s => {
+        const mk = String(s.session_date || '').slice(0, 7);
+        if (/^\d{4}-\d{2}$/.test(mk)) set.add(mk);
+      });
+      (state.availableSnapshotMonths || []).forEach(mk => {
+        if (/^\d{4}-\d{2}$/.test(mk)) set.add(mk);
+      });
+      return [...set].sort((a, b) => b.localeCompare(a));
+    }
+
+    function formatMonthLabel(mk) {
+      if (!mk || mk === 'all') return state.lang === 'ar' ? 'كل الشهور' : 'All Months';
+      const [y, m] = mk.split('-').map(Number);
+      if (!y || !m) return mk;
+      try {
+        const d = new Date(y, m - 1, 1);
+        const name = d.toLocaleString(state.lang === 'ar' ? 'ar-EG' : 'en-US', { month: 'long', year: 'numeric' });
+        return `${name} (${mk})`;
+      } catch (e) {
+        return mk;
+      }
+    }
+
+    function populateMonthSelect(selectEl, selectedVal, includeAll = true) {
+      if (!selectEl) return;
+      const months = getAvailableMonthKeys();
+      const opts = [];
+      if (includeAll) opts.push(`<option value="">${state.lang === 'ar' ? 'كل الشهور' : 'All Months'}</option>`);
+      months.forEach(mk => opts.push(`<option value="${mk}">${esc(formatMonthLabel(mk))}</option>`));
+      selectEl.innerHTML = opts.join('');
+      selectEl.value = selectedVal || (includeAll ? '' : getCurrentMonthKey());
+    }
+
+    async function loadTeamRankingSnapshot(showToast = false, targetMonth = '') {
       const client = (typeof sb !== 'undefined' && sb) ? sb : (window.supabaseClient || null);
       if (!client) return state.teamSnapshot || [];
+      const mk = targetMonth || state.snapshotMonth || '';
       try {
-        const { data, error } = await client
-          .from('app_settings')
-          .select('value, updated_at')
-          .eq('key', 'team_ranking_snapshot')
-          .maybeSingle();
+        // Discover available archived months from ss_tasks_manager v41 (monthly_archives_index)
+        try {
+          const { data: idxData, error: idxErr } = await client
+            .from('app_settings')
+            .select('value')
+            .eq('key', 'monthly_archives_index')
+            .maybeSingle();
+          if (!idxErr && Array.isArray(idxData?.value) && idxData.value.length) {
+            state.availableSnapshotMonths = idxData.value.filter(x => /^\d{4}-\d{2}$/.test(String(x)));
+          }
+        } catch (e) {}
 
-        if (!error && Array.isArray(data?.value) && data.value.length) {
-          state.teamSnapshot = data.value
+        const liveMk = getCurrentMonthKey();
+        let snapRows = null;
+        let snapUpdatedAt = '';
+        let usedMonthScoped = false;
+
+        // 1) If a PAST month is selected, read exact CRM archive: app_settings.month_snapshot_<YYYY-MM>
+        if (mk && mk !== liveMk) {
+          const { data: arcData, error: arcErr } = await client
+            .from('app_settings')
+            .select('value, updated_at')
+            .eq('key', `month_snapshot_${mk}`)
+            .maybeSingle();
+          if (!arcErr && arcData?.value && typeof arcData.value === 'object') {
+            const arc = arcData.value;
+            if (Array.isArray(arc.teamSnapshot) && arc.teamSnapshot.length) {
+              snapRows = arc.teamSnapshot;
+              snapUpdatedAt = arc.saved_at || arcData.updated_at || '';
+              usedMonthScoped = true;
+            }
+          }
+        }
+
+        // 2) Live month or fallback: read app_settings.team_ranking_snapshot
+        if (!snapRows) {
+          const { data, error } = await client
+            .from('app_settings')
+            .select('value, updated_at')
+            .eq('key', 'team_ranking_snapshot')
+            .maybeSingle();
+          if (!error && Array.isArray(data?.value) && data.value.length) {
+            snapRows = data.value;
+            snapUpdatedAt = data.updated_at || data.value[0]?.updated_at || '';
+            if (!mk || mk === liveMk) usedMonthScoped = true;
+          }
+        }
+
+        if (Array.isArray(snapRows) && snapRows.length) {
+          state.teamSnapshot = snapRows
             .slice()
             .sort((a, b) => Number(b.total_score || 0) - Number(a.total_score || 0));
-          state.teamSnapshotUpdatedAt = data.updated_at || data.value[0]?.updated_at || '';
+          state.teamSnapshotUpdatedAt = snapUpdatedAt;
+          state.teamSnapshotIsFallback = Boolean(mk && !usedMonthScoped);
           try { localStorage.setItem('coaching_team_snapshot', JSON.stringify(state.teamSnapshot)); } catch (e) {}
           if (showToast) toast(state.lang === 'ar' ? `تم تحديث جدول ترتيب الفريق (${state.teamSnapshot.length} موظف) ✓` : `Synced ${state.teamSnapshot.length} team ranking rows ✓`, 'ok');
           return state.teamSnapshot;
@@ -1287,13 +1378,18 @@
       const countEl = document.getElementById('crm-rank-count');
       const metaEl = document.getElementById('crm-rank-meta');
       if (!tbody) return;
+      populateMonthSelect(document.getElementById('crm-rank-month'), state.snapshotMonth || '', true);
       const rows = Array.isArray(state.teamSnapshot) ? state.teamSnapshot : [];
       if (countEl) countEl.textContent = `${rows.length}`;
       if (metaEl && state.teamSnapshotUpdatedAt) {
         const dt = new Date(state.teamSnapshotUpdatedAt);
-        if (!isNaN(dt.getTime())) {
-          metaEl.textContent = `آخر مزامنة من منصة العملاء: ${dt.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })} — يُستخدم لتعبئة أرقام جلسات الـ Coaching تلقائياً.`;
-        }
+        const dateTxt = !isNaN(dt.getTime()) ? dt.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '';
+        const monthNote = state.snapshotMonth
+          ? (state.teamSnapshotIsFallback
+              ? ` · (لا توجد نسخة منفصلة لشهر ${state.snapshotMonth} — يظهر آخر Snapshot متاح)`
+              : ` · شهر ${state.snapshotMonth}`)
+          : '';
+        metaEl.textContent = `آخر مزامنة من منصة العملاء: ${dateTxt}${monthNote} — يُستخدم لتعبئة أرقام جلسات الـ Coaching تلقائياً.`;
       }
       if (!rows.length) {
         tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-xs text-slate-400">اضغط <b>Refresh Snapshot</b> لسحب جدول ترتيب الفريق ومؤشرات الأداء من منصة إدارة العملاء.</td></tr>`;
@@ -1353,7 +1449,7 @@
 
       if (client) {
         try {
-          const tasks = [client.from('call_evaluations').select('agent_name, score')];
+          const tasks = [client.from('call_evaluations').select('agent_name, score, eval_date')];
           const needCash = out.cash === undefined || out.m2_upgrade === undefined;
           const needCc = out.consumption === undefined;
           const needFt = out.fixed === undefined;
@@ -1368,8 +1464,12 @@
           let idx = 0;
 
           const evalRes = results[idx++];
+          const activeMk = state.snapshotMonth || state.selectedMonth || String(state.draft?.session_date || '').slice(0, 7);
           if (evalRes?.status === 'fulfilled' && Array.isArray(evalRes.value?.data)) {
-            const rows = evalRes.value.data.filter(r => agentRowMatches(r.agent_name, agentId, agName) && r.score !== null && r.score !== '' && !isNaN(Number(r.score)));
+            let rows = evalRes.value.data.filter(r => agentRowMatches(r.agent_name, agentId, agName) && r.score !== null && r.score !== '' && !isNaN(Number(r.score)));
+            if (activeMk && rows.some(r => String(r.eval_date || '').startsWith(activeMk))) {
+              rows = rows.filter(r => String(r.eval_date || '').startsWith(activeMk));
+            }
             if (rows.length) {
               const sum = rows.reduce((a, r) => a + Number(r.score), 0);
               out.call_qa = Number((sum / rows.length).toFixed(1));
@@ -1534,10 +1634,17 @@
     // DASHBOARD
     // =========================================================================
     function renderDashboard() {
-      const active = state.sessions.filter(s => ['active','on_track','at_risk'].includes(s.status)).length;
-      const pips = state.sessions.filter(s => isPip(s.session_type) && s.status !== 'completed').length;
-      const unreadNotes = state.sessions.filter(s => s.has_unread_note).length;
-      const avg = state.sessions.length ? Math.round(state.sessions.reduce((a,s) => a + calcPct(s), 0) / state.sessions.length) : 0;
+      const fm = document.getElementById('f-filter-month');
+      if (fm) populateMonthSelect(fm, state.selectedMonth || '', true);
+      const monthFilter = state.selectedMonth || '';
+      const monthSessions = monthFilter
+        ? state.sessions.filter(s => String(s.session_date || '').startsWith(monthFilter))
+        : state.sessions;
+
+      const active = monthSessions.filter(s => ['active','on_track','at_risk'].includes(s.status)).length;
+      const pips = monthSessions.filter(s => isPip(s.session_type) && s.status !== 'completed').length;
+      const unreadNotes = monthSessions.filter(s => s.has_unread_note).length;
+      const avg = monthSessions.length ? Math.round(monthSessions.reduce((a,s) => a + calcPct(s), 0) / monthSessions.length) : 0;
 
       document.getElementById('dash-stats').innerHTML = [
         { k: 'Active Plans', v: active, c: 'text-blue-700', border: 'border-t-blue-600' },
@@ -1574,7 +1681,7 @@
       document.getElementById('btn-filter-due').classList.toggle('selected', state.dueOnly);
 
       const q = document.getElementById('f-search').value.trim().toLowerCase();
-      const rows = state.sessions.filter(s => {
+      const rows = monthSessions.filter(s => {
         if (ftVal && s.session_type !== ftVal) return false;
         if (fsVal && s.status !== fsVal) return false;
         if (fcVal && String(s.coach_name || '').trim() !== fcVal) return false;
@@ -2575,6 +2682,11 @@
       document.getElementById('f-filter-type').addEventListener('change', renderDashboard);
       document.getElementById('f-filter-status').addEventListener('change', renderDashboard);
       document.getElementById('f-filter-coach')?.addEventListener('change', renderDashboard);
+      document.getElementById('f-filter-month')?.addEventListener('change', e => {
+        state.selectedMonth = e.target.value || '';
+        state.snapshotMonth = state.selectedMonth;
+        renderDashboard();
+      });
       document.getElementById('btn-filter-due').addEventListener('click', () => { state.dueOnly = !state.dueOnly; renderDashboard(); });
 
       document.getElementById('btn-confirm-no').addEventListener('click', () => { state.confirmCb = null; document.getElementById('confirm-modal').classList.add('hidden'); });
@@ -2822,10 +2934,16 @@
         renderAgents();
       });
 
+      document.getElementById('crm-rank-month')?.addEventListener('change', async e => {
+        state.snapshotMonth = e.target.value || '';
+        await loadTeamRankingSnapshot(true, state.snapshotMonth);
+        renderCrmSnapshotTable();
+      });
+
       document.getElementById('btn-refresh-snapshot')?.addEventListener('click', async () => {
         const btn = document.getElementById('btn-refresh-snapshot');
         if (btn) btn.disabled = true;
-        await loadTeamRankingSnapshot(true);
+        await loadTeamRankingSnapshot(true, state.snapshotMonth || '');
         renderCrmSnapshotTable();
         if (btn) btn.disabled = false;
       });
