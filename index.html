@@ -1132,6 +1132,12 @@
       msgTone: 'supportive',
       roSessionId: null,
       portalAgentId: null,
+      selectedMonth: (new Date().getFullYear() + '-' + String(new Date().getMonth() + 1).padStart(2, '0')),
+      snapshotMonth: (new Date().getFullYear() + '-' + String(new Date().getMonth() + 1).padStart(2, '0')),
+      liveDataMonth: '2026-12',
+      teamSnapshot: [],
+      teamSnapshotSource: '',
+      teamSnapshotIsFallback: false,
       confirmCb: null
     };
 
@@ -1276,10 +1282,10 @@
       }
     }
 
-    function populateMonthSelect(selectEl, selectedVal, includeAll = true) {
+    function populateMonthSelect(selectEl, selectedVal, includeAll = false) {
       if (!selectEl) return;
       const months = getAvailableMonthKeys();
-      const targetVal = selectedVal || (includeAll ? '' : getLiveDataMonthKey());
+      const targetVal = selectedVal || getCurrentMonthKey();
       if (targetVal && /^\d{4}-\d{2}$/.test(targetVal) && !months.includes(targetVal)) {
         months.push(targetVal);
         months.sort((a, b) => b.localeCompare(a));
@@ -1346,9 +1352,9 @@
       const ccThr = isPast ? 12 : (dayOfMonth <= 10 ? 4 : (dayOfMonth <= 20 ? 8 : 12));
 
       return [...agentsSet].map(agent => {
-        const ccList = cc.filter(r => String(r?.agent_name || '').trim() === agent);
-        const ftList = ft.filter(r => String(r?.agent_name || '').trim() === agent);
-        const ecList = ec.filter(r => String(r?.agent_name || '').trim() === agent);
+        const ccList = cc.filter(r => agentRowMatches(r?.agent_name, agent, agent));
+        const ftList = ft.filter(r => agentRowMatches(r?.agent_name, agent, agent));
+        const ecList = ec.filter(r => agentRowMatches(r?.agent_name, agent, agent));
         const ccPct = ccList.length ? Math.round((ccList.filter(r => Number(r.end_classes_num) >= ccThr).length / ccList.length) * 100) : 0;
         const ftPct = ftList.length ? Math.round((ftList.filter(r => Number(r.is_fixed) === 1 || r.is_fixed === true).length / ftList.length) * 100) : 0;
         const ecPct = ecList.length ? Math.round((ecList.filter(r => Number(r.completed_classes) >= 1).length / ecList.length) * 100) : 0;
@@ -1433,10 +1439,21 @@
           }
         } catch (e) {}
 
-        const liveMk = getLiveDataMonthKey();
-        const isLiveMonth = !mk || mk === liveMk;
+        const hasAnySnapshotMetric = (rows) => Array.isArray(rows) && rows.some(r =>
+          Number(r?.total_score || 0) > 0 ||
+          Number(r?.cc_pct || 0) > 0 ||
+          Number(r?.ft_pct || 0) > 0 ||
+          Number(r?.ec_pct || 0) > 0 ||
+          Number(r?.cash_pct || 0) > 0 ||
+          Number(r?.cash_achieved || 0) > 0 ||
+          Number(r?.upgrade_rate || 0) > 0
+        );
 
-        // Case A: All Months or the CRM's active live_data_month (currently 2026-12)
+        const liveMk = getLiveDataMonthKey();
+        const effectiveMk = mk || getCurrentMonthKey();
+        const isLiveMonth = effectiveMk === liveMk;
+
+        // Case A: CRM's active live_data_month (currently 2026-12)
         if (isLiveMonth) {
           const [snapRes, mCashRes] = await Promise.allSettled([
             client.from('app_settings').select('value, updated_at').eq('key', 'team_ranking_snapshot').maybeSingle(),
@@ -1449,20 +1466,84 @@
 
           let snapRows = null;
           let snapUpdatedAt = '';
+          let snapSource = 'live';
+          let fallbackZeroRows = null;
+          let fallbackZeroUpdatedAt = '';
+
           if (snapRes.status === 'fulfilled' && !snapRes.value?.error) {
             const val = parseJsonSetting(snapRes.value?.data?.value, null);
             if (Array.isArray(val) && val.length) {
-              snapRows = mCashRows ? overlayMonthCashOnSnapshot(val, mCashRows) : val;
-              snapUpdatedAt = snapRes.value?.data?.updated_at || val[0]?.updated_at || '';
+              const candidate = mCashRows ? overlayMonthCashOnSnapshot(val, mCashRows) : val;
+              const ts = snapRes.value?.data?.updated_at || val[0]?.updated_at || '';
+              if (hasAnySnapshotMetric(candidate)) {
+                snapRows = candidate;
+                snapUpdatedAt = ts;
+              } else {
+                fallbackZeroRows = candidate;
+                fallbackZeroUpdatedAt = ts;
+              }
             }
           }
 
-          // Fallback: compute directly from live KPI tables if snapshot key is empty
-          if (!snapRows || !snapRows.length) {
+          // Fallback 1: compute directly from live KPI tables if snapshot is empty OR all zeros
+          if (!snapRows) {
             const builtLive = await computeLiveTeamSnapshotFromTables(client, liveMk, mCashRows);
-            if (builtLive.length) {
+            if (hasAnySnapshotMetric(builtLive)) {
               snapRows = builtLive;
               snapUpdatedAt = new Date().toISOString();
+            } else if (!fallbackZeroRows && builtLive.length) {
+              fallbackZeroRows = builtLive;
+              fallbackZeroUpdatedAt = new Date().toISOString();
+            }
+          }
+
+          // Fallback 2: check month_snapshot_<liveMk> archive in case live KPIs were cleared
+          if (!snapRows) {
+            try {
+              const { data: arcData, error: arcErr } = await client
+                .from('app_settings')
+                .select('value, updated_at')
+                .eq('key', `month_snapshot_${liveMk}`)
+                .maybeSingle();
+              if (!arcErr && arcData?.value) {
+                const arc = parseJsonSetting(arcData.value, null);
+                const builtArc = buildTeamSnapshotFromArchive(arc, liveMk, mCashRows);
+                if (hasAnySnapshotMetric(builtArc)) {
+                  snapRows = builtArc;
+                  snapUpdatedAt = arc?.saved_at || arcData.updated_at || '';
+                  snapSource = 'archive';
+                }
+              }
+            } catch (e) {}
+          }
+
+          // If still no non-zero rows from primary sources, fall through to team_leaderboard below
+          if (!snapRows && fallbackZeroRows) {
+            try {
+              const { data: lbTry, error: lbTryErr } = await client
+                .from('team_leaderboard')
+                .select('*')
+                .order('total_score', { ascending: false });
+              if (!lbTryErr && hasAnySnapshotMetric(lbTry)) {
+                snapRows = lbTry.map(r => ({
+                  agent_name: r.agent_name,
+                  cash_achieved: Number(r.cash_achieved || 0),
+                  cash_target: Number(r.cash_target || 0),
+                  cash_pct: Number(r.cash_pct || 0),
+                  upgrade_rate: Number(r.upgrade_rate || 0),
+                  cc_pct: Number(r.cc_pct || 0),
+                  ft_pct: Number(r.ft_pct || 0),
+                  ec_pct: Number(r.ec_pct || 0),
+                  paid_count: Number(r.paid_count || 0),
+                  total_score: Number(r.total_score || 0),
+                  updated_at: r.updated_at || ''
+                }));
+                snapUpdatedAt = lbTry[0]?.updated_at || '';
+              }
+            } catch (e) {}
+            if (!snapRows) {
+              snapRows = fallbackZeroRows;
+              snapUpdatedAt = fallbackZeroUpdatedAt;
             }
           }
 
@@ -1471,10 +1552,10 @@
               .slice()
               .sort((a, b) => Number(b.total_score || 0) - Number(a.total_score || 0));
             state.teamSnapshotUpdatedAt = snapUpdatedAt;
-            state.teamSnapshotSource = 'live';
+            state.teamSnapshotSource = snapSource;
             state.teamSnapshotIsFallback = false;
             try { localStorage.setItem('coaching_team_snapshot', JSON.stringify(state.teamSnapshot)); } catch (e) {}
-            if (showToast) toast(state.lang === 'ar' ? `تم تحديث البيانات الحية لشهر ${formatMonthLabel(liveMk)} (${state.teamSnapshot.length} موظف) ✓` : `Loaded ${state.teamSnapshot.length} live rows ✓`, 'ok');
+            if (showToast) toast(state.lang === 'ar' ? `تم تحديث بيانات شهر ${formatMonthLabel(liveMk)} (${state.teamSnapshot.length} موظف) ✓` : `Loaded ${state.teamSnapshot.length} rows ✓`, 'ok');
             return state.teamSnapshot;
           }
 
@@ -1515,8 +1596,8 @@
 
         // Case B: Any non-live month (e.g. 2027-01 before upload, or older archived months)
         const [arcRes, mCashRes] = await Promise.allSettled([
-          client.from('app_settings').select('value, updated_at').eq('key', `month_snapshot_${mk}`).maybeSingle(),
-          client.from('app_settings').select('value').eq('key', `month_cash_${mk}`).maybeSingle()
+          client.from('app_settings').select('value, updated_at').eq('key', `month_snapshot_${effectiveMk}`).maybeSingle(),
+          client.from('app_settings').select('value').eq('key', `month_cash_${effectiveMk}`).maybeSingle()
         ]);
         const mCashRaw = mCashRes.status === 'fulfilled' && !mCashRes.value?.error
           ? parseJsonSetting(mCashRes.value?.data?.value, null)
@@ -1528,7 +1609,7 @@
         if (arcRes.status === 'fulfilled' && !arcRes.value?.error) {
           const arc = parseJsonSetting(arcRes.value?.data?.value, null);
           if (arc && typeof arc === 'object') {
-            const built = buildTeamSnapshotFromArchive(arc, mk, mCashRows);
+            const built = buildTeamSnapshotFromArchive(arc, effectiveMk, mCashRows);
             if (built.length) {
               snapRows = built;
               snapUpdatedAt = arc.saved_at || arcRes.value?.data?.updated_at || '';
@@ -1576,7 +1657,7 @@
       const countEl = document.getElementById('crm-rank-count');
       const metaEl = document.getElementById('crm-rank-meta');
       if (!tbody) return;
-      populateMonthSelect(document.getElementById('crm-rank-month'), state.snapshotMonth || '', true);
+      populateMonthSelect(document.getElementById('crm-rank-month'), state.snapshotMonth || getCurrentMonthKey(), false);
       const rows = Array.isArray(state.teamSnapshot) ? state.teamSnapshot : [];
       const liveMk = getLiveDataMonthKey();
       const displayMk = state.snapshotMonth || liveMk;
@@ -1588,7 +1669,10 @@
           const dt = new Date(state.teamSnapshotUpdatedAt);
           const dateTxt = !isNaN(dt.getTime()) ? dt.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '';
           const srcLabel = state.teamSnapshotSource === 'archive' ? 'أرشيف محفوظ' : 'بيانات حية';
-          metaEl.textContent = `${srcLabel} (${formatMonthLabel(displayMk)}) · آخر مزامنة: ${dateTxt} — يُستخدم لتعبئة أرقام جلسات الـ Coaching تلقائياً.`;
+          const allZero = rows.every(r => Number(r.total_score || 0) === 0 && Number(r.cc_pct || 0) === 0 && Number(r.ft_pct || 0) === 0 && Number(r.ec_pct || 0) === 0 && Number(r.cash_pct || 0) === 0 && Number(r.cash_achieved || 0) === 0);
+          metaEl.textContent = allZero
+            ? `${srcLabel} (${formatMonthLabel(displayMk)}) · الأرقام المحفوظة حالياً صفر — افتح شهر ${formatMonthLabel(displayMk)} في منصة العملاء لحفظ الأرقام.`
+            : `${srcLabel} (${formatMonthLabel(displayMk)}) · آخر مزامنة: ${dateTxt} — يُستخدم لتعبئة أرقام جلسات الـ Coaching تلقائياً.`;
         } else {
           metaEl.textContent = 'يُسحب مباشرة من منصة إدارة العملاء (Team Ranking Snapshot) ويُستخدم لتعبئة أرقام جلسات الـ Coaching تلقائياً.';
         }
@@ -1846,7 +1930,7 @@
     // =========================================================================
     function renderDashboard() {
       const fm = document.getElementById('f-filter-month');
-      if (fm) populateMonthSelect(fm, state.selectedMonth || '', true);
+      if (fm) populateMonthSelect(fm, state.selectedMonth || getCurrentMonthKey(), false);
       const monthFilter = state.selectedMonth || '';
       const monthSessions = monthFilter
         ? state.sessions.filter(s => String(s.session_date || '').startsWith(monthFilter))
@@ -2895,7 +2979,7 @@
       document.getElementById('f-filter-status').addEventListener('change', renderDashboard);
       document.getElementById('f-filter-coach')?.addEventListener('change', renderDashboard);
       document.getElementById('f-filter-month')?.addEventListener('change', async e => {
-        state.selectedMonth = e.target.value || '';
+        state.selectedMonth = e.target.value || getCurrentMonthKey();
         state.snapshotMonth = state.selectedMonth;
         renderDashboard();
         await loadTeamRankingSnapshot(false, state.snapshotMonth);
@@ -3149,7 +3233,7 @@
       });
 
       document.getElementById('crm-rank-month')?.addEventListener('change', async e => {
-        state.snapshotMonth = e.target.value || '';
+        state.snapshotMonth = e.target.value || getCurrentMonthKey();
         state.selectedMonth = state.snapshotMonth;
         const tbody = document.getElementById('crm-snapshot-tbody');
         if (tbody) tbody.innerHTML = '<tr><td colspan="10" class="py-8 text-center text-xs text-slate-400">جاري تحميل بيانات الشهر...</td></tr>';
@@ -3434,7 +3518,7 @@
 
       // Auto-sync employees & live team ranking snapshot from CRM for Admin/Owner before loading list
       if (authState.isAdmin) {
-        await Promise.all([syncAgentsFromCRM(false), loadTeamRankingSnapshot(false)]);
+        await Promise.all([syncAgentsFromCRM(false), loadTeamRankingSnapshot(false, state.snapshotMonth || getCurrentMonthKey())]);
       }
 
       // Load agents & sessions (RLS automatically restricts non-admins to their own rows!)
