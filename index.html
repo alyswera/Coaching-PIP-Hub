@@ -31,6 +31,7 @@
       font-family: 'Inter', 'Cairo', system-ui, sans-serif;
       display: inline-block;
     }
+    td.ltr-val, th.ltr-val { display: table-cell; }
     .card {
       background: #ffffff;
       border: 1px solid #e2e8f0;
@@ -810,6 +811,7 @@
         save_share: 'حفظ ومشاركة',
         save_new: 'حفظ وجلسة جديدة',
         save_back: 'حفظ والرجوع للرئيسية',
+        crm_rank_title: 'ترتيب الفريق ومؤشرات الأداء الكاملة',
         agents_title: 'سجل الموظفين (Agents)',
         agents_sub: 'ضيف الموظفين بنفس الـ Agent ID بتاع منصة العملاء عشان الداتا تسمّع تلقائي.',
         clear_demo: 'تفريغ البيانات التجريبية',
@@ -866,6 +868,7 @@
         save_share: 'Save & Share',
         save_new: 'Save & New',
         save_back: 'Save & Back',
+        crm_rank_title: 'Team Ranking & Full KPI Snapshot',
         agents_title: 'Agents Directory',
         agents_sub: 'Use the exact CRM Agent ID so KPIs auto-sync from Supabase.',
         clear_demo: 'Clear Sample Data',
@@ -1309,9 +1312,9 @@
         const barW = Math.max(0, Math.min(100, Math.round((score / maxScore) * 100)));
         return `
           <tr class="hover:bg-indigo-50/40 transition">
-            <td class="px-3 py-2.5 text-center font-bold text-slate-700 ltr-val">${medal}</td>
-            <td class="px-3 py-2.5 font-bold text-slate-900 ltr-val">${esc(r.agent_name || '-')}</td>
-            <td class="px-3 py-2.5 text-center text-slate-600 ltr-val">${Number(r.cash_achieved || 0).toLocaleString()} / ${Number(r.cash_target || 0).toLocaleString()}</td>
+            <td class="px-3 py-2.5 text-center font-bold text-slate-700 whitespace-nowrap"><span class="ltr-val">${medal}</span></td>
+            <td class="px-3 py-2.5 text-start font-bold text-slate-900 whitespace-nowrap"><span class="ltr-val">${esc(r.agent_name || '-')}</span></td>
+            <td class="px-3 py-2.5 text-center text-slate-600 whitespace-nowrap"><span class="ltr-val">${Number(r.cash_achieved || 0).toLocaleString()} / ${Number(r.cash_target || 0).toLocaleString()}</span></td>
             <td class="px-3 py-2.5 text-center">${pctCell(r.cash_pct, 100)}</td>
             <td class="px-3 py-2.5 text-center">${pctCell(r.upgrade_rate, 20)}</td>
             <td class="px-3 py-2.5 text-center">${pctCell(r.cc_pct, 65)}</td>
